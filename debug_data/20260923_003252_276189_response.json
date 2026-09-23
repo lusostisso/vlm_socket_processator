@@ -1,0 +1,30 @@
+{
+  "imagem": "20260923_003252_276189.jpg",
+  "resposta_vlm": "```json\n{\n    \"scene_summary\": \"Voxel-style city street with pedestrians, vehicles, and traffic lights.\",\n    \"regions\": {\n        \"LEFT\": [\"Parked cars on the sidewalk\"],\n        \"SLIGHT_LEFT\": [\"Pedestrian walking on the sidewalk\"],\n        \"CENTER\": [\"People crossing the street\"],\n        \"SLIGHT_RIGHT\": [\"Red fire hydrant on the sidewalk\"],\n        \"RIGHT\": [\"Street sign indicating 'One Way'\"]\n    }\n}\n```",
+  "resposta_decisao_vlm": "LEFT",
+  "tempo_processamento_ms": 11072.33,
+  "analise": {
+    "scene_summary": "Voxel-style city street with pedestrians, vehicles, and traffic lights.",
+    "regions": {
+      "LEFT": [
+        "Parked cars on the sidewalk"
+      ],
+      "SLIGHT_LEFT": [
+        "Pedestrian walking on the sidewalk"
+      ],
+      "CENTER": [
+        "People crossing the street"
+      ],
+      "SLIGHT_RIGHT": [
+        "Red fire hydrant on the sidewalk"
+      ],
+      "RIGHT": [
+        "Street sign indicating 'One Way'"
+      ]
+    },
+    "selected_direction": "LEFT",
+    "evidence": "Parked cars on the sidewalk"
+  },
+  "direcao": "LEFT",
+  "erro": null
+}

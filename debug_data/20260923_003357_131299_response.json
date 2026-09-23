@@ -1,0 +1,30 @@
+{
+  "imagem": "20260923_003357_131299.jpg",
+  "resposta_vlm": "```json\n{\n    \"scene_summary\": \"Low-poly cityscape with hospital, street lamps, and greenery.\",\n    \"regions\": {\n        \"LEFT\": [\"street lamp on sidewalk\"],\n        \"SLIGHT_LEFT\": [\"green tree on grass\"],\n        \"CENTER\": [\"hospital building with 'HOSPITAL' sign\"],\n        \"SLIGHT_RIGHT\": [\"grass area with benches\"],\n        \"RIGHT\": [\"grass area with trees\"]\n    }\n}\n```",
+  "resposta_decisao_vlm": "LEFT",
+  "tempo_processamento_ms": 11890.8,
+  "analise": {
+    "scene_summary": "Low-poly cityscape with hospital, street lamps, and greenery.",
+    "regions": {
+      "LEFT": [
+        "street lamp on sidewalk"
+      ],
+      "SLIGHT_LEFT": [
+        "green tree on grass"
+      ],
+      "CENTER": [
+        "hospital building with 'HOSPITAL' sign"
+      ],
+      "SLIGHT_RIGHT": [
+        "grass area with benches"
+      ],
+      "RIGHT": [
+        "grass area with trees"
+      ]
+    },
+    "selected_direction": "LEFT",
+    "evidence": "street lamp on sidewalk"
+  },
+  "direcao": "LEFT",
+  "erro": null
+}

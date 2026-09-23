@@ -1,0 +1,31 @@
+{
+  "imagem": "20260923_003303_353388.jpg",
+  "resposta_vlm": "```json\n{\n    \"scene_summary\": \"Voxel-style city street with pedestrians, vehicles, and buildings.\",\n    \"regions\": {\n        \"LEFT\": [\"building with green roof\"],\n        \"SLIGHT_LEFT\": [\"red fire hydrant\"],\n        \"CENTER\": [\"pedestrian wearing blue jacket\", \"red car driving\"],\n        \"SLIGHT_RIGHT\": [\"green traffic light\"],\n        \"RIGHT\": [\"building with yellow windows\"]\n    }\n}\n```",
+  "resposta_decisao_vlm": "LEFT",
+  "tempo_processamento_ms": 10909.65,
+  "analise": {
+    "scene_summary": "Voxel-style city street with pedestrians, vehicles, and buildings.",
+    "regions": {
+      "LEFT": [
+        "building with green roof"
+      ],
+      "SLIGHT_LEFT": [
+        "red fire hydrant"
+      ],
+      "CENTER": [
+        "pedestrian wearing blue jacket",
+        "red car driving"
+      ],
+      "SLIGHT_RIGHT": [
+        "green traffic light"
+      ],
+      "RIGHT": [
+        "building with yellow windows"
+      ]
+    },
+    "selected_direction": "LEFT",
+    "evidence": "building with green roof"
+  },
+  "direcao": "LEFT",
+  "erro": null
+}

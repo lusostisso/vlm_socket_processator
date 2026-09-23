@@ -1,0 +1,30 @@
+{
+  "imagem": "20260923_003242_387166.jpg",
+  "resposta_vlm": "```json\n{\n    \"scene_summary\": \"Voxel city street with traffic lights, pedestrians, and vehicles.\",\n    \"regions\": {\n        \"LEFT\": [\"traffic light showing red\"],\n        \"SLIGHT_LEFT\": [\"pedestrian crossing sign\"],\n        \"CENTER\": [\"pedestrian on sidewalk\"],\n        \"SLIGHT_RIGHT\": [\"car driving on road\"],\n        \"RIGHT\": [\"building with windows\"]\n    }\n}\n```",
+  "resposta_decisao_vlm": "LEFT",
+  "tempo_processamento_ms": 9882.77,
+  "analise": {
+    "scene_summary": "Voxel city street with traffic lights, pedestrians, and vehicles.",
+    "regions": {
+      "LEFT": [
+        "traffic light showing red"
+      ],
+      "SLIGHT_LEFT": [
+        "pedestrian crossing sign"
+      ],
+      "CENTER": [
+        "pedestrian on sidewalk"
+      ],
+      "SLIGHT_RIGHT": [
+        "car driving on road"
+      ],
+      "RIGHT": [
+        "building with windows"
+      ]
+    },
+    "selected_direction": "LEFT",
+    "evidence": "traffic light showing red"
+  },
+  "direcao": "LEFT",
+  "erro": null
+}

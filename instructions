@@ -1,0 +1,61 @@
+pip install torch torchvision accelerate transformers pillow qwen-vl-utils bitsandbytes pyzmq
+
+Como rodar a simulação (servidor + cliente):
+
+1. Terminal 1 - inicie o servidor (carrega o modelo, demora ~15-25s):
+   .venv\Scripts\python.exe server.py
+
+   Espere aparecer:
+   Servidor ZMQ escutando em tcp://*:5555
+   Aguardando frames da Unity...
+
+2. Terminal 2 - inicie o cliente de simulação (só depois que o servidor estiver pronto):
+   .venv\Scripts\python.exe simulate_client.py --intervalo 7
+
+   Isso envia as imagens da pasta images/ uma por vez, aguardando cada resposta,
+   e imprime a direção escolhida no terminal do cliente.
+
+3. Para parar: Ctrl+C em cada terminal (primeiro o cliente, depois o servidor).
+
+Opções úteis:
+- simulate_client.py --intervalo 1        -> espera 1 segundo após cada resposta
+- simulate_client.py --pasta ./images     -> muda a pasta de onde lê as imagens
+- server.py --max-new-tokens 512          -> altera o limite da resposta estruturada
+- server.py --debug-dir ./debug_data      -> muda a pasta dos dados de debug
+
+Configuração fixa:
+- Qwen2.5-VL-3B-Instruct em 4 bits (NF4 com double quantization).
+- A inferência exige uma GPU NVIDIA com CUDA.
+- O modelo inteiro fica na GPU e usa aproximadamente 3,4 GB no pico.
+- A imagem é enviada inteira, sem cortes e sem linhas desenhadas sobre a cena.
+
+Contrato da resposta:
+- O cliente recebe somente LEFT, SLIGHT_LEFT, CENTER, SLIGHT_RIGHT, RIGHT ou ERROR.
+- Cada valor representa a região horizontal para onde a boneca deve virar a cabeça.
+- A decisão indica para onde olhar, não para onde caminhar. Um perigo atrai a atenção.
+- A prioridade é RISK > EMOTION > CURIOSITY > NEUTRAL.
+- Dentro da mesma categoria, urgência, proximidade e destaque visual decidem.
+- Empates e cenas sem estímulo relevante resultam em CENTER.
+- A VLM escolhe a direção em uma segunda geração textual curta, usando o mapa regional.
+- Se o modelo gerar um mapa inválido, incompleto ou uma direção ambígua, o servidor envia ERROR.
+
+Análise regional:
+- A imagem é dividida em LEFT (0-18%), SLIGHT_LEFT (18-36%), CENTER (36-64%),
+  SLIGHT_RIGHT (64-82%) e RIGHT (82-100%). A faixa central mais larga reduz
+  oscilações quando um estímulo está próximo à frente da boneca.
+- A primeira geração recebe uma única imagem completa e cria listas curtas de
+   observações para todas as regiões, preservando o contexto global da cena.
+- O contexto do prompt informa que a cena é um jogo 3D low-poly/voxel.
+- A segunda geração compara o contexto combinado das regiões, não um único objeto focal.
+- A Unity recebe apenas a direção. A análise completa não faz parte do protocolo ZMQ.
+
+Resolução visual:
+- O teto fixo é 1505280 pixels e mantém a proporção da imagem.
+- Imagens próximas de 512x512 são usadas na resolução original.
+
+Dados de debug:
+- Cada imagem recebida é salva na pasta debug_data.
+- O JSON pareado contém resposta_vlm, resposta_decisao_vlm, analise das cinco regiões,
+   direcao enviada, tempo_processamento_ms e erro.
+- A evidencia é uma frase observável sobre a região escolhida, não uma cadeia de raciocínio.
+

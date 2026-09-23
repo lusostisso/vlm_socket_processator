@@ -1,0 +1,30 @@
+{
+  "imagem": "20260923_003418_844763.jpg",
+  "resposta_vlm": "```json\n{\n    \"scene_summary\": \"Voxel-style city street with blue car parked near hospital entrance.\",\n    \"regions\": {\n        \"LEFT\": [\"blue car parked\"],\n        \"SLIGHT_LEFT\": [\"hospital entrance\"],\n        \"CENTER\": [\"blue car parked\"],\n        \"SLIGHT_RIGHT\": [\"orange traffic cone\"],\n        \"RIGHT\": [\"orange traffic cone\"]\n    }\n}\n```",
+  "resposta_decisao_vlm": "SLIGHT_LEFT",
+  "tempo_processamento_ms": 8343.11,
+  "analise": {
+    "scene_summary": "Voxel-style city street with blue car parked near hospital entrance.",
+    "regions": {
+      "LEFT": [
+        "blue car parked"
+      ],
+      "SLIGHT_LEFT": [
+        "hospital entrance"
+      ],
+      "CENTER": [
+        "blue car parked"
+      ],
+      "SLIGHT_RIGHT": [
+        "orange traffic cone"
+      ],
+      "RIGHT": [
+        "orange traffic cone"
+      ]
+    },
+    "selected_direction": "SLIGHT_LEFT",
+    "evidence": "hospital entrance"
+  },
+  "direcao": "SLIGHT_LEFT",
+  "erro": null
+}

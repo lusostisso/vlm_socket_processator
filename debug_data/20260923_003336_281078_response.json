@@ -1,0 +1,30 @@
+{
+  "imagem": "20260923_003336_281078.jpg",
+  "resposta_vlm": "```json\n{\n    \"scene_summary\": \"Voxel-style city street with traffic lights, pedestrians, and vehicles.\",\n    \"regions\": {\n        \"LEFT\": [\"building with red bricks\"],\n        \"SLIGHT_LEFT\": [\"green tree on sidewalk\"],\n        \"CENTER\": [\"pedestrian crossing lines\"],\n        \"SLIGHT_RIGHT\": [\"yellow taxi driving\"],\n        \"RIGHT\": [\"blue sky with white clouds\"]\n    }\n}\n```",
+  "resposta_decisao_vlm": "LEFT",
+  "tempo_processamento_ms": 10622.3,
+  "analise": {
+    "scene_summary": "Voxel-style city street with traffic lights, pedestrians, and vehicles.",
+    "regions": {
+      "LEFT": [
+        "building with red bricks"
+      ],
+      "SLIGHT_LEFT": [
+        "green tree on sidewalk"
+      ],
+      "CENTER": [
+        "pedestrian crossing lines"
+      ],
+      "SLIGHT_RIGHT": [
+        "yellow taxi driving"
+      ],
+      "RIGHT": [
+        "blue sky with white clouds"
+      ]
+    },
+    "selected_direction": "LEFT",
+    "evidence": "building with red bricks"
+  },
+  "direcao": "LEFT",
+  "erro": null
+}
