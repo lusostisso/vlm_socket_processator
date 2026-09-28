@@ -1,0 +1,12 @@
+{
+  "imagem": "20260923_231450_285830.jpg",
+  "resposta_vlm": "```json\n{\n    \"attention_object\": \"red car on the road\",\n    \"reason\": \"immediate care: potential collision risk\",\n    \"direction\": \"CENTER\"\n}\n```",
+  "tempo_processamento_ms": 4649.6,
+  "analise": {
+    "attention_object": "red car on the road",
+    "reason": "immediate care: potential collision risk",
+    "direction": "CENTER"
+  },
+  "direcao": "CENTER",
+  "erro": null
+}

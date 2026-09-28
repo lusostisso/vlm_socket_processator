@@ -15,10 +15,9 @@ from transformers import (
     Qwen2_5_VLForConditionalGeneration,
 )
 
-from analise_atencao import analisar_direcao_vlm, analisar_resposta_vlm, construir_evidencia
+from analise_atencao import analisar_resposta_vlm
 
 MODEL_ID = "Qwen/Qwen2.5-VL-3B-Instruct"
-MAX_NEW_TOKENS_DECISAO = 16
 MAX_PIXELS = 1505280
 PASTA_DEBUG_PADRAO = Path(__file__).resolve().parent / "debug_data"
 EXTENSOES_POR_FORMATO = {
@@ -58,22 +57,24 @@ def carregar_modelo():
 def construir_prompt():
     return """This single full image is a screenshot from a low-poly, voxel-style 3D video game. Do not look for photorealistic details.
 
-Mentally divide the image from left to right into: LEFT (0-18%), SLIGHT_LEFT (18-36%), CENTER (36-64%), SLIGHT_RIGHT (64-82%), and RIGHT (82-100%).
+Inspect the entire image, including the sky, ground, edges, and readable signs. Choose exactly one visible object, person, animal, or event that most deserves the doll's attention.
 
-For each region, list up to 3 short observations that could attract attention. Prioritize concrete hazards, warning signs or text, people, animals, movement, strong emotion, and unusual details over generic scenery. Inspect the sky, ground, edges, and readable signs. Look carefully for small, thin, high-contrast events; do not omit one to describe ordinary scenery. Each observation must state what is visible and its relevant condition in at most 8 words.
+Priority order:
+1. Immediate care: concrete danger, threat, warning, unsafe edge, collision risk, fire, lightning, or approaching motion.
+2. Emotion: people, animals, social activity, fear, beauty, or another emotionally strong sight.
+3. Curiosity: unusual, surprising, or novel details.
 
-Describe each observation only under its matching region label. Do not copy an observation to another region. Ignore the viewer's own hands, body, backpack, or held equipment unless visibly damaged or involved in an unusual event. Use an empty list when nothing notable is visible.
+Within the same priority, prefer the more urgent, close, and visually prominent candidate. Danger attracts the gaze; do not choose the safest walking route. Nearby people, animals, and moving vehicles outrank static street furniture. Parking meters, hydrants, bollards, poles, and ordinary traffic signs are neutral unless they create an immediate hazard or contain an explicit warning. Ordinary trees, rocks, fog, darkness, mountains, buildings, paths, or clear sky are not dangers without a concrete warning or unsafe event. Ignore the viewer's own hands, body, backpack, or held equipment unless visibly damaged or involved in an unusual event.
 
-Return only one compact JSON object with exactly this structure. Do not classify attention, select a direction, use Markdown, or add commentary:
+Only after choosing the attention object, locate the horizontal center of that object in one of these image regions: LEFT (0-18%), SLIGHT_LEFT (18-36%), CENTER (36-64%), SLIGHT_RIGHT (64-82%), or RIGHT (82-100%). If the object spans multiple regions, use the region containing most of it.
+
+If nothing deserves attention under these criteria, use JSON null (not the string "null") for attention_object and CENTER for direction so the doll keeps looking forward.
+
+Return only one compact JSON object with exactly this structure. Keep attention_object and reason to at most 12 words each. Do not use Markdown or add commentary:
 {
-    "scene_summary": "at most 15 words",
-    "regions": {
-        "LEFT": [],
-        "SLIGHT_LEFT": [],
-        "CENTER": [],
-        "SLIGHT_RIGHT": [],
-        "RIGHT": []
-    }
+    "attention_object": "short description of the chosen object",
+    "reason": "why it deserves attention",
+    "direction": "LEFT | SLIGHT_LEFT | CENTER | SLIGHT_RIGHT | RIGHT"
 }"""
 
 
@@ -152,43 +153,6 @@ def processar_frame(
     )
 
 
-def construir_prompt_decisao(analise):
-    cena = json.dumps(analise, ensure_ascii=False, separators=(",", ":"))
-    return f"""Choose where a doll should turn her head based only on these five regional observations.
-
-Priority order:
-1. Immediate care: concrete danger, threat, warning, unsafe edge, collision risk, fire, lightning, or approaching motion.
-2. Emotion: people, animals, social activity, fear, beauty, or another emotionally strong sight.
-3. Curiosity: unusual, surprising, or novel details.
-
-Prefer the more urgent, close, and visually prominent region within the same priority. Danger attracts the gaze; do not choose the safest walking route. The doll's own hands, body, backpack, and held equipment are not hazards by themselves. Ordinary trees, rocks, fog, darkness, mountains, buildings, paths, or clear sky are not dangers without a concrete warning or unsafe event. If the highest priority is tied or nothing merits attention, choose CENTER.
-
-Nearby people, animals, and moving vehicles outrank static street furniture. Parking meters, hydrants, bollards, poles, and ordinary traffic signs are neutral unless they create an immediate hazard or contain an explicit warning.
-
-Return exactly one of LEFT, SLIGHT_LEFT, CENTER, SLIGHT_RIGHT, RIGHT. Return no other text.
-
-Regional observations:
-{cena}"""
-
-
-def processar_decisao(model, processor, analise):
-    messages = [
-        {
-            "role": "user",
-            "content": [
-                {"type": "text", "text": construir_prompt_decisao(analise)},
-            ],
-        }
-    ]
-    resposta = gerar_resposta(
-        model,
-        processor,
-        messages,
-        MAX_NEW_TOKENS_DECISAO,
-    )
-    return resposta
-
-
 def executar_pipeline(
     model,
     processor,
@@ -196,7 +160,6 @@ def executar_pipeline(
     max_new_tokens=512,
 ):
     resposta_vlm = None
-    resposta_decisao_vlm = None
     analise = None
     direcao = "ERROR"
     erro = None
@@ -209,17 +172,13 @@ def executar_pipeline(
             max_new_tokens,
         )
         analise = analisar_resposta_vlm(resposta_vlm)
-        resposta_decisao_vlm = processar_decisao(model, processor, analise)
-        direcao = analisar_direcao_vlm(resposta_decisao_vlm)
-        analise["selected_direction"] = direcao
-        analise["evidence"] = construir_evidencia(analise, direcao)
+        direcao = analise["direction"]
     except Exception as exc:
         erro = str(exc)
 
     tempo_total_ms = (time.perf_counter() - t_inicio) * 1000
     return {
         "resposta_vlm": resposta_vlm,
-        "resposta_decisao_vlm": resposta_decisao_vlm,
         "analise": analise,
         "direcao": direcao,
         "tempo_processamento_ms": round(tempo_total_ms, 2),
@@ -246,7 +205,6 @@ def salvar_resposta_debug(
     caminho_imagem,
     resposta_vlm,
     tempo_ms,
-    resposta_decisao_vlm=None,
     analise=None,
     direcao=None,
     erro=None,
@@ -254,7 +212,6 @@ def salvar_resposta_debug(
     dados = {
         "imagem": caminho_imagem.name,
         "resposta_vlm": resposta_vlm,
-        "resposta_decisao_vlm": resposta_decisao_vlm,
         "tempo_processamento_ms": round(tempo_ms, 2),
         "analise": analise,
         "direcao": direcao,
@@ -323,7 +280,6 @@ def main():
                 caminho_imagem,
                 resultado["resposta_vlm"],
                 resultado["tempo_processamento_ms"],
-                resposta_decisao_vlm=resultado["resposta_decisao_vlm"],
                 analise=resultado["analise"],
                 direcao=direcao,
                 erro=resultado["erro"],
@@ -334,7 +290,8 @@ def main():
                 print(
                     f"[{resultado['tempo_processamento_ms']:.0f}ms] "
                     f"{caminho_imagem.name} -> {direcao} | "
-                    f"{resultado['analise']['evidence']}"
+                    f"{resultado['analise']['attention_object'] or 'nothing attention-worthy'}: "
+                    f"{resultado['analise']['reason']}"
                 )
         except Exception as exc:
             print(f"Erro ao processar frame: {exc}")

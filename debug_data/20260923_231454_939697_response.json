@@ -1,0 +1,12 @@
+{
+  "imagem": "20260923_231454_939697.jpg",
+  "resposta_vlm": "```json\n{\n    \"attention_object\": \"building entrance\",\n    \"reason\": \"large, open space leading into building\",\n    \"direction\": \"CENTER\"\n}\n```",
+  "tempo_processamento_ms": 4250.8,
+  "analise": {
+    "attention_object": "building entrance",
+    "reason": "large, open space leading into building",
+    "direction": "CENTER"
+  },
+  "direcao": "CENTER",
+  "erro": null
+}

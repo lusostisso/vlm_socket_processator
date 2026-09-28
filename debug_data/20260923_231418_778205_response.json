@@ -1,0 +1,12 @@
+{
+  "imagem": "20260923_231418_778205.jpg",
+  "resposta_vlm": "```json\n{\n    \"attention_object\": \"yellow traffic light on pole\",\n    \"reason\": \"dangerous, potential collision risk\",\n    \"direction\": \"CENTER\"\n}\n```",
+  "tempo_processamento_ms": 4678.07,
+  "analise": {
+    "attention_object": "yellow traffic light on pole",
+    "reason": "dangerous, potential collision risk",
+    "direction": "CENTER"
+  },
+  "direcao": "CENTER",
+  "erro": null
+}

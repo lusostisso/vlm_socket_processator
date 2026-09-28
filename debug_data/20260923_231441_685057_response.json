@@ -1,0 +1,12 @@
+{
+  "imagem": "20260923_231441_685057.jpg",
+  "resposta_vlm": "```json\n{\n    \"attention_object\": \"green trash can\",\n    \"reason\": \"potential for littering or attracting pests\",\n    \"direction\": \"CENTER\"\n}\n```",
+  "tempo_processamento_ms": 4355.79,
+  "analise": {
+    "attention_object": "green trash can",
+    "reason": "potential for littering or attracting pests",
+    "direction": "CENTER"
+  },
+  "direcao": "CENTER",
+  "erro": null
+}

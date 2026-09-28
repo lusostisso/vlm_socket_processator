@@ -1,0 +1,12 @@
+{
+  "imagem": "20260923_231409_804867.jpg",
+  "resposta_vlm": "```json\n{\n    \"attention_object\": \"pink-haired character wearing glasses\",\n    \"reason\": \"emotional expression and unusual appearance\",\n    \"direction\": \"CENTER\"\n}\n```",
+  "tempo_processamento_ms": 4669.65,
+  "analise": {
+    "attention_object": "pink-haired character wearing glasses",
+    "reason": "emotional expression and unusual appearance",
+    "direction": "CENTER"
+  },
+  "direcao": "CENTER",
+  "erro": null
+}

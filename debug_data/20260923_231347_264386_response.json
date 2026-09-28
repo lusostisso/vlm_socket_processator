@@ -1,0 +1,12 @@
+{
+  "imagem": "20260923_231347_264386.jpg",
+  "resposta_vlm": "```json\n{\n    \"attention_object\": \"red fire hydrant\",\n    \"reason\": \"dangerous, potential fire hazard\",\n    \"direction\": \"CENTER\"\n}\n```",
+  "tempo_processamento_ms": 4479.47,
+  "analise": {
+    "attention_object": "red fire hydrant",
+    "reason": "dangerous, potential fire hazard",
+    "direction": "CENTER"
+  },
+  "direcao": "CENTER",
+  "erro": null
+}

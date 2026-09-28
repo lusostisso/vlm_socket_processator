@@ -1,0 +1,12 @@
+{
+  "imagem": "20260923_231534_182834.jpg",
+  "resposta_vlm": "```json\n{\n    \"attention_object\": \"sign on building\",\n    \"reason\": \"potential hazard or warning sign\",\n    \"direction\": \"CENTER\"\n}\n```",
+  "tempo_processamento_ms": 4405.65,
+  "analise": {
+    "attention_object": "sign on building",
+    "reason": "potential hazard or warning sign",
+    "direction": "CENTER"
+  },
+  "direcao": "CENTER",
+  "erro": null
+}

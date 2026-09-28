@@ -1,0 +1,12 @@
+{
+  "imagem": "20260923_231520_419412.jpg",
+  "resposta_vlm": "```json\n{\n    \"attention_object\": \"yellow truck\",\n    \"reason\": \"dangerous vehicle on the road\",\n    \"direction\": \"CENTER\"\n}\n```",
+  "tempo_processamento_ms": 4203.65,
+  "analise": {
+    "attention_object": "yellow truck",
+    "reason": "dangerous vehicle on the road",
+    "direction": "CENTER"
+  },
+  "direcao": "CENTER",
+  "erro": null
+}

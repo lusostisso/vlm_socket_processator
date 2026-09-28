@@ -1,0 +1,12 @@
+{
+  "imagem": "20260923_231547_859435.jpg",
+  "resposta_vlm": "```json\n{\n    \"attention_object\": \"sign on building\",\n    \"reason\": \"dangerous sign near stairs\",\n    \"direction\": \"CENTER\"\n}\n```",
+  "tempo_processamento_ms": 4466.69,
+  "analise": {
+    "attention_object": "sign on building",
+    "reason": "dangerous sign near stairs",
+    "direction": "CENTER"
+  },
+  "direcao": "CENTER",
+  "erro": null
+}

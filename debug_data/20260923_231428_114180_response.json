@@ -1,0 +1,12 @@
+{
+  "imagem": "20260923_231428_114180.jpg",
+  "resposta_vlm": "```json\n{\n    \"attention_object\": \"yellow taxi on the road\",\n    \"reason\": \"dangerous vehicle on the road\",\n    \"direction\": \"RIGHT\"\n}\n```",
+  "tempo_processamento_ms": 4773.92,
+  "analise": {
+    "attention_object": "yellow taxi on the road",
+    "reason": "dangerous vehicle on the road",
+    "direction": "RIGHT"
+  },
+  "direcao": "RIGHT",
+  "erro": null
+}

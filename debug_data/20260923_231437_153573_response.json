@@ -1,0 +1,12 @@
+{
+  "imagem": "20260923_231437_153573.jpg",
+  "resposta_vlm": "```json\n{\n    \"attention_object\": \"fence with green gate\",\n    \"reason\": \"unusual detail in the environment\",\n    \"direction\": \"CENTER\"\n}\n```",
+  "tempo_processamento_ms": 4527.41,
+  "analise": {
+    "attention_object": "fence with green gate",
+    "reason": "unusual detail in the environment",
+    "direction": "CENTER"
+  },
+  "direcao": "CENTER",
+  "erro": null
+}
