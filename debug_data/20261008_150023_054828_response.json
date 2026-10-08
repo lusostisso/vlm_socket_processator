@@ -1,0 +1,111 @@
+{
+  "imagem": "20261008_150023_054828.jpg",
+  "resposta_vlm": "```json\n{\n  \"attention_object\": \"fire\",\n  \"emotion\": \"FEAR\"\n}\n```",
+  "analise": {
+    "attention_object": "fire",
+    "emotion": "FEAR"
+  },
+  "consulta_dino": "fire.",
+  "grounding": {
+    "consulta": "fire.",
+    "candidatos": [
+      {
+        "bbox": [
+          397.2654724121094,
+          176.32742309570312,
+          430.5776062011719,
+          218.45751953125
+        ],
+        "score": 0.4460761845111847
+      }
+    ],
+    "diagnostico": {
+      "box_threshold": 0.35,
+      "text_threshold": 0.25,
+      "melhor_score_bruto": 0.4460761845111847,
+      "propostas_top": [
+        {
+          "bbox": [
+            397.26546478271484,
+            176.3274154663086,
+            430.5776138305664,
+            218.45752716064453
+          ],
+          "score": 0.4460761845111847,
+          "acima_limiar": true
+        },
+        {
+          "bbox": [
+            396.98155212402344,
+            160.28507232666016,
+            436.68983459472656,
+            219.44921112060547
+          ],
+          "score": 0.22129914164543152,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            436.4919738769531,
+            177.4678611755371,
+            511.6349792480469,
+            252.03693008422852
+          ],
+          "score": 0.14913588762283325,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            397.9473705291748,
+            177.1149387359619,
+            423.0511646270752,
+            203.95119285583496
+          ],
+          "score": 0.12779176235198975,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            396.4607238769531,
+            142.91307067871094,
+            468.2490539550781,
+            220.23155212402344
+          ],
+          "score": 0.12656496465206146,
+          "acima_limiar": false
+        }
+      ],
+      "aviso": "Propostas brutas não são detecções aceitas nem scores de probabilidade calibrados."
+    },
+    "bbox": [
+      397.2654724121094,
+      176.32742309570312,
+      430.5776062011719,
+      218.45751953125
+    ],
+    "score": 0.4460761845111847,
+    "position": {
+      "x": 0.8084405064582825,
+      "y": 0.6144678294658661
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 512,
+    "height": 512
+  },
+  "formato_imagem": "JPEG",
+  "imagem_sha256": "1baec6631418dbfa4209abcbdca660b38199c61515101dd88a2a0f659b036ede",
+  "resposta_unity": {
+    "position": {
+      "x": 0.8084405064582825,
+      "y": 0.6144678294658661
+    },
+    "emotion": "FEAR",
+    "found": true
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3364.41,
+  "tempo_dino_ms": 396.52,
+  "tempo_processamento_ms": 3763.16,
+  "erro": null
+}

@@ -1,0 +1,120 @@
+{
+  "imagem": "20261008_145142_691977.jpg",
+  "resposta_vlm": "```json\n{\n  \"attention_object\": \"fire near vehicles\",\n  \"emotion\": \"FEAR\"\n}\n```",
+  "analise": {
+    "attention_object": "fire near vehicles",
+    "emotion": "FEAR"
+  },
+  "consulta_dino": "fire near vehicles.",
+  "grounding": {
+    "consulta": "fire near vehicles.",
+    "candidatos": [
+      {
+        "bbox": [
+          417.54425048828125,
+          171.35238647460938,
+          505.572998046875,
+          228.81219482421875
+        ],
+        "score": 0.4883948862552643
+      },
+      {
+        "bbox": [
+          0.36965179443359375,
+          209.45169067382812,
+          76.81060791015625,
+          310.2790832519531
+        ],
+        "score": 0.4138217866420746
+      }
+    ],
+    "diagnostico": {
+      "box_threshold": 0.35,
+      "text_threshold": 0.25,
+      "melhor_score_bruto": 0.4883948862552643,
+      "propostas_top": [
+        {
+          "bbox": [
+            417.5442428588867,
+            171.35239219665527,
+            505.57300567626953,
+            228.81218910217285
+          ],
+          "score": 0.4883948862552643,
+          "acima_limiar": true
+        },
+        {
+          "bbox": [
+            0.36965179443359375,
+            209.45168685913086,
+            76.81060791015625,
+            310.2790870666504
+          ],
+          "score": 0.4138217866420746,
+          "acima_limiar": true
+        },
+        {
+          "bbox": [
+            388.3645191192627,
+            146.1782989501953,
+            421.5085277557373,
+            220.99659729003906
+          ],
+          "score": 0.3099302351474762,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            394.8023157119751,
+            166.28341484069824,
+            418.1473913192749,
+            204.08770942687988
+          ],
+          "score": 0.3008030652999878,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            293.1770935058594,
+            200.11989498138428,
+            329.6740417480469,
+            224.89539432525635
+          ],
+          "score": 0.2936832904815674,
+          "acima_limiar": false
+        }
+      ],
+      "aviso": "Propostas brutas não são detecções aceitas nem scores de probabilidade calibrados."
+    },
+    "bbox": [
+      417.54425048828125,
+      171.35238647460938,
+      505.572998046875,
+      228.81219482421875
+    ],
+    "score": 0.4883948862552643,
+    "position": {
+      "x": 0.9014816880226135,
+      "y": 0.6092142760753632
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 512,
+    "height": 512
+  },
+  "formato_imagem": "JPEG",
+  "imagem_sha256": "6199abec8b7930de01d2f9ba1f1e984132470a91a70ece664ae511c99efce020",
+  "resposta_unity": {
+    "position": {
+      "x": 0.9014816880226135,
+      "y": 0.6092142760753632
+    },
+    "emotion": "FEAR",
+    "found": true
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 5299.16,
+  "tempo_dino_ms": 746.15,
+  "tempo_processamento_ms": 6186.71,
+  "erro": null
+}

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import torch
 import zmq
-from PIL import Image
+from PIL import Image, ImageDraw
 from qwen_vl_utils import process_vision_info
 from transformers import (
     AutoProcessor,
@@ -15,7 +15,16 @@ from transformers import (
     Qwen2_5_VLForConditionalGeneration,
 )
 
-from analise_atencao import analisar_resposta_vlm
+from analise_atencao import analisar_resposta_vlm, resposta_neutra, validar_resposta_unity
+from localizacao_objeto import (
+    BOX_THRESHOLD,
+    DINO_MODEL_ID,
+    TEXT_THRESHOLD,
+    carregar_detector,
+    construir_consulta,
+    localizar_objeto,
+    validar_threshold,
+)
 
 MODEL_ID = "Qwen/Qwen2.5-VL-3B-Instruct"
 MAX_PIXELS = 1505280
@@ -28,7 +37,7 @@ EXTENSOES_POR_FORMATO = {
     "WEBP": ".webp",
 }
 
-def carregar_modelo():
+def carregar_modelo(local_files_only=False):
     if not torch.cuda.is_available():
         raise RuntimeError("Este servidor exige uma GPU NVIDIA com CUDA")
 
@@ -48,9 +57,10 @@ def carregar_modelo():
         device_map="auto",
         quantization_config=quantization_config,
         attn_implementation="sdpa",
+        local_files_only=local_files_only,
     )
     model.eval()
-    processor = AutoProcessor.from_pretrained(MODEL_ID)
+    processor = AutoProcessor.from_pretrained(MODEL_ID, local_files_only=local_files_only)
     return model, processor
 
 
@@ -66,15 +76,17 @@ Priority order:
 
 Within the same priority, prefer the more urgent, close, and visually prominent candidate. Danger attracts the gaze; do not choose the safest walking route. Nearby people, animals, and moving vehicles outrank static street furniture. Parking meters, hydrants, bollards, poles, and ordinary traffic signs are neutral unless they create an immediate hazard or contain an explicit warning. Ordinary trees, rocks, fog, darkness, mountains, buildings, paths, or clear sky are not dangers without a concrete warning or unsafe event. Ignore the viewer's own hands, body, backpack, or held equipment unless visibly damaged or involved in an unusual event.
 
-Only after choosing the attention object, locate the horizontal center of that object in one of these image regions: LEFT (0-18%), SLIGHT_LEFT (18-36%), CENTER (36-64%), SLIGHT_RIGHT (64-82%), or RIGHT (82-100%). If the object spans multiple regions, use the region containing most of it.
+Describe the chosen target as one short English noun phrase suitable for an object detector. Include visible distinguishing attributes such as color, clothing, or object type when useful. For an event, select its concrete visible anchor, such as the burning vehicle or the lightning bolt, not an abstract concept like danger. Do not provide directions, coordinates, image regions, or bounding boxes. A separate detector handles localization.
 
-If nothing deserves attention under these criteria, use JSON null (not the string "null") for attention_object and CENTER for direction so the doll keeps looking forward.
+Choose exactly one emotion describing the doll's reaction to the target, NOT the target's own emotional state: JOY (pleasure or beauty), SADNESS (loss or suffering), FEAR (danger or threat), ANGER (injustice or hostility), SURPRISE (unexpected sight), DISGUST (repulsion), CURIOSITY (interest in something novel), or NEUTRAL (no emotional reaction). Base it on visible evidence without inventing events.
 
-Return only one compact JSON object with exactly this structure. Keep attention_object and reason to at most 12 words each. Do not use Markdown or add commentary:
+If nothing deserves attention under these criteria, use JSON null (not the string "null") for attention_object and NEUTRAL for emotion.
+
+Return only one JSON object with exactly this structure. Do not use Markdown or add commentary:
 {
-    "attention_object": "short description of the chosen object",
+    "attention_object": "short English visual description of the chosen object",
     "reason": "why it deserves attention",
-    "direction": "LEFT | SLIGHT_LEFT | CENTER | SLIGHT_RIGHT | RIGHT"
+    "emotion": "JOY | SADNESS | FEAR | ANGER | SURPRISE | DISGUST | CURIOSITY | NEUTRAL"
 }"""
 
 
@@ -96,7 +108,7 @@ def gerar_resposta(model, processor, messages, max_new_tokens, image_inputs=None
         argumentos_processor["videos"] = video_inputs
 
     inputs = processor(**argumentos_processor).to(model.device)
-    with torch.no_grad():
+    with torch.inference_mode():
         generated_ids = model.generate(
             **inputs,
             max_new_tokens=max_new_tokens,
@@ -122,11 +134,9 @@ def gerar_resposta(model, processor, messages, max_new_tokens, image_inputs=None
 def processar_frame(
     model,
     processor,
-    imagem_bytes,
+    imagem,
     max_new_tokens,
 ):
-    imagem = Image.open(io.BytesIO(imagem_bytes)).convert("RGB")
-
     conteudo = [
         {"type": "text", "text": construir_prompt()},
         {
@@ -153,49 +163,104 @@ def processar_frame(
     )
 
 
-def executar_pipeline(
-    model,
-    processor,
-    imagem_bytes,
-    max_new_tokens=512,
-):
-    resposta_vlm = None
-    analise = None
-    direcao = "ERROR"
-    erro = None
-    t_inicio = time.perf_counter()
-    try:
-        resposta_vlm = processar_frame(
-            model,
-            processor,
-            imagem_bytes,
-            max_new_tokens,
-        )
-        analise = analisar_resposta_vlm(resposta_vlm)
-        direcao = analise["direction"]
-    except Exception as exc:
-        erro = str(exc)
-
-    tempo_total_ms = (time.perf_counter() - t_inicio) * 1000
+def _resultado_inicial():
     return {
-        "resposta_vlm": resposta_vlm,
-        "analise": analise,
-        "direcao": direcao,
-        "tempo_processamento_ms": round(tempo_total_ms, 2),
-        "erro": erro,
+        "resposta_vlm": None,
+        "analise": None,
+        "consulta_dino": None,
+        "grounding": None,
+        "dimensoes_imagem": None,
+        "formato_imagem": None,
+        "resposta_unity": resposta_neutra(),
+        "status": "image_error",
+        "tempo_qwen_ms": 0.0,
+        "tempo_dino_ms": 0.0,
+        "tempo_processamento_ms": 0.0,
+        "erro": None,
     }
 
 
-def salvar_imagem_recebida(pasta_debug, imagem_bytes):
-    identificador = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-    with Image.open(io.BytesIO(imagem_bytes)) as imagem:
-        extensao = EXTENSOES_POR_FORMATO.get(imagem.format, ".img")
+def _sincronizar_modelo(model):
+    device = getattr(model, "device", None)
+    if isinstance(device, (str, torch.device)) and torch.device(device).type == "cuda":
+        torch.cuda.synchronize(device)
 
+
+def _medir_etapa(resultado, campo, model, funcao, *args, **kwargs):
+    _sincronizar_modelo(model)
+    inicio = time.perf_counter()
+    try:
+        return funcao(*args, **kwargs)
+    finally:
+        _sincronizar_modelo(model)
+        resultado[campo] = round((time.perf_counter() - inicio) * 1000, 2)
+
+
+def executar_pipeline(
+    model,
+    processor,
+    detector,
+    detector_processor,
+    imagem_bytes,
+    max_new_tokens=512,
+    box_threshold=BOX_THRESHOLD,
+    text_threshold=TEXT_THRESHOLD,
+):
+    resultado = _resultado_inicial()
+    imagem = None
+    t_inicio = time.perf_counter()
+    try:
+        with Image.open(io.BytesIO(imagem_bytes)) as original:
+            resultado["formato_imagem"] = original.format
+            imagem = original.convert("RGB")
+        resultado["dimensoes_imagem"] = {"width": imagem.width, "height": imagem.height}
+
+        resultado["status"] = "qwen_error"
+        resultado["resposta_vlm"] = _medir_etapa(
+            resultado, "tempo_qwen_ms", model, processar_frame,
+            model, processor, imagem, max_new_tokens,
+        )
+        resultado["status"] = "validation_error"
+        analise = analisar_resposta_vlm(resultado["resposta_vlm"])
+        resultado["analise"] = analise
+        if analise["attention_object"] is None:
+            resultado["status"] = "no_attention"
+            return resultado
+
+        resultado["status"] = "grounding_error"
+        resultado["consulta_dino"] = construir_consulta(analise["attention_object"])
+        grounding = _medir_etapa(
+            resultado, "tempo_dino_ms", detector, localizar_objeto,
+            detector, detector_processor, imagem, analise["attention_object"],
+            box_threshold=box_threshold, text_threshold=text_threshold,
+        )
+        resultado["grounding"] = grounding
+        if grounding["bbox"] is None:
+            resultado["status"] = "not_found"
+            return resultado
+
+        resultado["status"] = "validation_error"
+        resultado["resposta_unity"] = validar_resposta_unity({
+            "position": grounding["position"],
+            "emotion": analise["emotion"],
+        })
+        resultado["status"] = "ok"
+    except Exception as exc:
+        resultado["erro"] = f"{type(exc).__name__}: {exc}"
+        resultado["resposta_unity"] = resposta_neutra()
+    finally:
+        if imagem is not None:
+            imagem.close()
+        resultado["tempo_processamento_ms"] = round((time.perf_counter() - t_inicio) * 1000, 2)
+    return resultado
+
+
+def salvar_imagem_recebida(pasta_debug, imagem_bytes, formato=None):
+    identificador = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    extensao = EXTENSOES_POR_FORMATO.get(formato, ".img")
     caminho_imagem = pasta_debug / f"{identificador}{extensao}"
-    
-    # Salva a imagem original recebida pela Unity
+    # Preserva os bytes originais, sem redimensionar ou desenhar na entrada.
     caminho_imagem.write_bytes(imagem_bytes)
-    
     return identificador, caminho_imagem
 
 
@@ -203,29 +268,116 @@ def salvar_resposta_debug(
     pasta_debug,
     identificador,
     caminho_imagem,
-    resposta_vlm,
-    tempo_ms,
-    analise=None,
-    direcao=None,
-    erro=None,
+    resultado,
 ):
-    dados = {
-        "imagem": caminho_imagem.name,
-        "resposta_vlm": resposta_vlm,
-        "tempo_processamento_ms": round(tempo_ms, 2),
-        "analise": analise,
-        "direcao": direcao,
-        "erro": erro,
-    }
+    dados = {"imagem": caminho_imagem.name, **resultado}
     caminho_resposta = pasta_debug / f"{identificador}_response.json"
     caminho_resposta.write_text(
-        json.dumps(dados, ensure_ascii=False, indent=2),
+        json.dumps(dados, ensure_ascii=False, indent=2, allow_nan=False),
         encoding="utf-8",
     )
 
+
+def salvar_overlay(caminho_imagem, resultado):
+    """Desenha somente em uma cópia de debug; não é uma entrada dos modelos."""
+    if resultado["dimensoes_imagem"] is None:
+        return
+    with Image.open(caminho_imagem) as original:
+        imagem = original.convert("RGB")
+    try:
+        desenho = ImageDraw.Draw(imagem)
+        grounding = resultado["grounding"]
+        if grounding is not None and grounding["bbox"] is not None:
+            desenho.rectangle(grounding["bbox"], outline="lime", width=3)
+        posicao = resultado["resposta_unity"]["position"]
+        x = min(imagem.width - 1, posicao["x"] * imagem.width)
+        y = min(imagem.height - 1, (1 - posicao["y"]) * imagem.height)
+        desenho.line((x - 8, y, x + 8, y), fill="red", width=3)
+        desenho.line((x, y - 8, x, y + 8), fill="red", width=3)
+        desenho.text((8, 8), f"{resultado['status']} | {resultado['resposta_unity']['emotion']}", fill="red")
+        imagem.save(caminho_imagem.with_name(caminho_imagem.stem + "_overlay.png"))
+    finally:
+        imagem.close()
+
+
+def atender_requisicao(
+    socket,
+    partes,
+    model,
+    processor,
+    detector,
+    detector_processor,
+    pasta_debug,
+    max_new_tokens=512,
+    box_threshold=BOX_THRESHOLD,
+    text_threshold=TEXT_THRESHOLD,
+    debug_overlay=False,
+):
+    """Uma resposta por mensagem recebida; erros de debug não alteram o payload."""
+    resultado = _resultado_inicial()
+    imagem_bytes = partes[-1] if partes else b""
+    try:
+        resultado = executar_pipeline(
+            model, processor, detector, detector_processor, imagem_bytes,
+            max_new_tokens=max_new_tokens,
+            box_threshold=box_threshold,
+            text_threshold=text_threshold,
+        )
+        resultado["resposta_unity"] = validar_resposta_unity(resultado["resposta_unity"])
+        mensagem = json.dumps(resultado["resposta_unity"], separators=(",", ":"), allow_nan=False)
+    except Exception as exc:
+        resultado = _resultado_inicial()
+        resultado["status"] = "validation_error"
+        resultado["erro"] = f"{type(exc).__name__}: {exc}"
+        mensagem = json.dumps(resultado["resposta_unity"], separators=(",", ":"), allow_nan=False)
+
+    # Falhas do transporte são fatais; não tentar um segundo send no mesmo REP.
+    socket.send_string(mensagem)
+
+    try:
+        pasta_debug.mkdir(parents=True, exist_ok=True)
+        identificador, caminho_imagem = salvar_imagem_recebida(
+            pasta_debug, imagem_bytes, resultado["formato_imagem"],
+        )
+        salvar_resposta_debug(pasta_debug, identificador, caminho_imagem, resultado)
+        if debug_overlay:
+            salvar_overlay(caminho_imagem, resultado)
+    except Exception as exc:
+        print(f"Erro ao salvar debug (resposta já enviada): {exc}")
+
+    print(
+        f"[{resultado['tempo_processamento_ms']:.0f}ms] {resultado['status']} -> {mensagem}"
+        f" | Qwen: {resultado['tempo_qwen_ms']:.0f}ms; DINO: {resultado['tempo_dino_ms']:.0f}ms"
+    )
+    if resultado["analise"] is not None:
+        print(f"  {resultado['analise']['attention_object']}: {resultado['analise']['reason']}")
+    if resultado["erro"] is not None:
+        print(f"  Erro: {resultado['erro']}")
+    return resultado
+
+
+def _threshold_arg(valor):
+    try:
+        return validar_threshold(float(valor))
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+
+
+def imprimir_memoria_gpu():
+    if not torch.cuda.is_available():
+        return
+    propriedades = torch.cuda.get_device_properties(0)
+    livre, total = torch.cuda.mem_get_info(0)
+    print(
+        f"GPU: {propriedades.name} | VRAM: {total / 2**30:.2f} GiB total, "
+        f"{livre / 2**30:.2f} GiB livre | "
+        f"pico PyTorch: {torch.cuda.max_memory_allocated(0) / 2**30:.2f} GiB"
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Servidor ZMQ que escolhe a direção de atenção para frames da Unity"
+        description="Servidor ZMQ: Qwen seleciona objeto/emoção e Grounding DINO localiza o alvo"
     )
     parser.add_argument("--port", type=int, default=5555, help="Porta TCP para o socket ZMQ")
     parser.add_argument(
@@ -240,63 +392,56 @@ def main():
         default=PASTA_DEBUG_PADRAO,
         help="Pasta onde imagens e respostas serão salvas",
     )
+    parser.add_argument("--dino-model", default=DINO_MODEL_ID, help="Modelo HF ou pasta local do Grounding DINO")
+    parser.add_argument("--dino-device", choices=("cuda", "cpu"), default="cuda")
+    parser.add_argument("--dino-box-threshold", type=_threshold_arg, default=BOX_THRESHOLD)
+    parser.add_argument("--dino-text-threshold", type=_threshold_arg, default=TEXT_THRESHOLD)
+    parser.add_argument("--debug-overlay", action="store_true", help="Salvar cópia com bbox e centro desenhados")
+    parser.add_argument("--local-files-only", action="store_true", help="Usar somente pesos e processors locais/cache")
     args = parser.parse_args()
-    args.debug_dir.mkdir(parents=True, exist_ok=True)
+    if args.max_new_tokens <= 0:
+        parser.error("--max-new-tokens deve ser positivo")
+    if not 1 <= args.port <= 65535:
+        parser.error("--port deve estar entre 1 e 65535")
 
+    imprimir_memoria_gpu()
     print("Carregando Qwen2.5-VL-3B em int4...")
     t0 = time.perf_counter()
-    model, processor = carregar_modelo()
+    model, processor = carregar_modelo(local_files_only=args.local_files_only)
     print(f"Modelo carregado em {time.perf_counter() - t0:.2f}s (device: {model.device})")
+    print(f"Carregando {args.dino_model} em {args.dino_device}...")
+    t0 = time.perf_counter()
+    detector, detector_processor = carregar_detector(
+        args.dino_model, args.dino_device, local_files_only=args.local_files_only,
+    )
+    print(f"DINO carregado em {time.perf_counter() - t0:.2f}s (device: {detector.device})")
+    imprimir_memoria_gpu()
 
     context = zmq.Context()
     socket = context.socket(zmq.REP)
-    socket.bind(f"tcp://*:{args.port}")
-    print(f"Servidor ZMQ escutando em tcp://*:{args.port}")
-    print("Formato esperado por mensagem (multipart): [contexto_utf8?] + [imagem_bytes]")
-    print(f"Dados de debug serão salvos em: {args.debug_dir.resolve()}")
-    print("Aguardando frames da Unity...\n")
+    try:
+        socket.bind(f"tcp://*:{args.port}")
+        print(f"Servidor ZMQ escutando em tcp://*:{args.port}")
+        print("Formato esperado por mensagem (multipart): [contexto_utf8?] + [imagem_bytes]")
+        print('Resposta: {"position":{"x":0.5,"y":0.5},"emotion":"NEUTRAL"}')
+        print(f"Dados de debug serão salvos em: {args.debug_dir.resolve()}")
+        print("Aguardando frames da Unity...\n")
 
-    while True:
-        partes = socket.recv_multipart()
-        imagem_bytes = partes[-1]
-
-        identificador = None
-        caminho_imagem = None
-        direcao = "ERROR"
-        try:
-            identificador, caminho_imagem = salvar_imagem_recebida(
-                args.debug_dir, imagem_bytes
-            )
-            resultado = executar_pipeline(
-                model,
-                processor,
-                imagem_bytes,
+        while True:
+            partes = socket.recv_multipart()
+            atender_requisicao(
+                socket, partes, model, processor, detector, detector_processor, args.debug_dir,
                 max_new_tokens=args.max_new_tokens,
+                box_threshold=args.dino_box_threshold,
+                text_threshold=args.dino_text_threshold,
+                debug_overlay=args.debug_overlay,
             )
-            direcao = resultado["direcao"]
-            salvar_resposta_debug(
-                args.debug_dir,
-                identificador,
-                caminho_imagem,
-                resultado["resposta_vlm"],
-                resultado["tempo_processamento_ms"],
-                analise=resultado["analise"],
-                direcao=direcao,
-                erro=resultado["erro"],
-            )
-            if resultado["erro"] is not None:
-                print(f"Erro ao processar frame: {resultado['erro']}")
-            else:
-                print(
-                    f"[{resultado['tempo_processamento_ms']:.0f}ms] "
-                    f"{caminho_imagem.name} -> {direcao} | "
-                    f"{resultado['analise']['attention_object'] or 'nothing attention-worthy'}: "
-                    f"{resultado['analise']['reason']}"
-                )
-        except Exception as exc:
-            print(f"Erro ao processar frame: {exc}")
-
-        socket.send_string(direcao)
+    except KeyboardInterrupt:
+        print("\nServidor encerrado.")
+    finally:
+        imprimir_memoria_gpu()
+        socket.close(linger=0)
+        context.term()
 
 if __name__ == "__main__":
     main()

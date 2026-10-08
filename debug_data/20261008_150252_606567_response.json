@@ -1,0 +1,26 @@
+{
+  "imagem": "20261008_150252_606567.jpg",
+  "resposta_vlm": "```json\n{\n  \"attention_object\": \"null\",\n  \"emotion\": \"neutral\"\n}\n```",
+  "analise": null,
+  "consulta_dino": null,
+  "grounding": null,
+  "dimensoes_imagem": {
+    "width": 512,
+    "height": 512
+  },
+  "formato_imagem": "JPEG",
+  "imagem_sha256": "5f1e75144114e6692ff415f86911e4a91fa01167bddb7798652877085048c13e",
+  "resposta_unity": {
+    "position": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "emotion": "NEUTRAL",
+    "found": false
+  },
+  "status": "validation_error",
+  "tempo_qwen_ms": 2775.04,
+  "tempo_dino_ms": 0.0,
+  "tempo_processamento_ms": 2776.99,
+  "erro": "RespostaVLMInvalida: Use JSON null, não o texto 'null', para ausência de objeto"
+}

@@ -1,0 +1,111 @@
+{
+  "imagem": "20261008_145216_026932.jpg",
+  "resposta_vlm": "```json\n{\n  \"attention_object\": \"red fire hydrant\",\n  \"emotion\": \"FEAR\"\n}\n```",
+  "analise": {
+    "attention_object": "red fire hydrant",
+    "emotion": "FEAR"
+  },
+  "consulta_dino": "red fire hydrant.",
+  "grounding": {
+    "consulta": "red fire hydrant.",
+    "candidatos": [
+      {
+        "bbox": [
+          343.43475341796875,
+          269.1463317871094,
+          363.57391357421875,
+          329.4828186035156
+        ],
+        "score": 0.7089509963989258
+      }
+    ],
+    "diagnostico": {
+      "box_threshold": 0.35,
+      "text_threshold": 0.25,
+      "melhor_score_bruto": 0.7089509963989258,
+      "propostas_top": [
+        {
+          "bbox": [
+            343.43476581573486,
+            269.14631843566895,
+            363.57390117645264,
+            329.48283195495605
+          ],
+          "score": 0.7089509963989258,
+          "acima_limiar": true
+        },
+        {
+          "bbox": [
+            343.68283557891846,
+            269.70043754577637,
+            363.01235485076904,
+            329.0739154815674
+          ],
+          "score": 0.12246923893690109,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            144.64332628250122,
+            82.31312656402588,
+            160.60453748703003,
+            112.7921895980835
+          ],
+          "score": 0.10614515095949173,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            342.9513645172119,
+            267.2363739013672,
+            402.6071071624756,
+            330.34181213378906
+          ],
+          "score": 0.09327099472284317,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            269.09619140625,
+            261.3940267562866,
+            280.067626953125,
+            282.11824131011963
+          ],
+          "score": 0.08403508365154266,
+          "acima_limiar": false
+        }
+      ],
+      "aviso": "Propostas brutas não são detecções aceitas nem scores de probabilidade calibrados."
+    },
+    "bbox": [
+      343.43475341796875,
+      269.1463317871094,
+      363.57391357421875,
+      329.4828186035156
+    ],
+    "score": 0.7089509963989258,
+    "position": {
+      "x": 0.6904381513595581,
+      "y": 0.4154012203216553
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 512,
+    "height": 512
+  },
+  "formato_imagem": "JPEG",
+  "imagem_sha256": "2cc95c509c8c9aeb72550cdfb9a00e14e90621997675692933c712084fbe7d1b",
+  "resposta_unity": {
+    "position": {
+      "x": 0.6904381513595581,
+      "y": 0.4154012203216553
+    },
+    "emotion": "FEAR",
+    "found": true
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3398.98,
+  "tempo_dino_ms": 386.77,
+  "tempo_processamento_ms": 3787.82,
+  "erro": null
+}

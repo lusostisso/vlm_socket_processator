@@ -1,61 +1,151 @@
-pip install torch torchvision accelerate transformers pillow qwen-vl-utils bitsandbytes pyzmq
+Pipeline de atenção: Qwen + Grounding DINO local
+================================================
 
-Como rodar a simulação (servidor + cliente):
+1. A imagem inteira é decodificada em RGB uma vez, sem cortes ou anotações.
+2. Qwen2.5-VL-3B-Instruct em 4 bits (NF4) escolhe um objeto e a emoção da boneca.
+   Uma geração retorna exatamente attention_object, reason e emotion.
+  Descrição visual em inglês e motivo não têm limite de palavras na validação.
+   Qwen NÃO decide direção, coordenadas ou bounding box.
+3. Grounding DINO recebe a mesma imagem + descrição visual do objeto.
+   Modelo padrão: IDEA-Research/grounding-dino-tiny, local via Transformers.
+   Não são necessários API cloud, pacote groundingdino, SAM ou supervision.
+   O pós-processamento fornece caixas xyxy em pixels da imagem ORIGINAL.
+   Caixas inválidas são descartadas; caixas parcialmente fora são recortadas.
+   Entre candidatas acima do limiar, seleciona-se a de maior score.
+4. O servidor responde à Unity com o centro normalizado da caixa e a emoção.
 
-1. Terminal 1 - inicie o servidor (carrega o modelo, demora ~15-25s):
-   .venv\Scripts\python.exe server.py
+O olhar continua priorizando cuidado/perigo > emoção > curiosidade.
+É um alvo para olhar, não uma sugestão de rota segura para caminhar.
+Em eventos, Qwen deve escolher uma âncora concreta visível para localizar.
+Descrições com atributos visuais ajudam, mas múltiplos objetos iguais podem
+gerar ambiguidade: maior score não garante a instância pretendida pelo Qwen.
+Não há tracking, suavização temporal ou conversão para coordenadas 3D.
 
-   Espere aparecer:
-   Servidor ZMQ escutando em tcp://*:5555
-   Aguardando frames da Unity...
+Ambiente
+--------
+Use o ambiente que já executa Qwen corretamente; não atualize toda a pilha
+sem verificar a compatibilidade CUDA/Blackwell e bitsandbytes.
 
-2. Terminal 2 - inicie o cliente de simulação (só depois que o servidor estiver pronto):
-   .venv\Scripts\python.exe simulate_client.py --intervalo 7
+Versões encontradas no ambiente de desenvolvimento:
+- Python 3.14.7
+- torch 2.11.0+cu128; torchvision 0.26.0+cu128 (CUDA 12.8)
+- transformers 5.16.1; accelerate 1.14.0; bitsandbytes 0.50.2
+- qwen-vl-utils 0.0.14; pillow 12.3.0; pyzmq 27.2.0
+Imports, disponibilidade CUDA e assinatura do pós-processador foram verificados.
+A assinatura usa threshold (não box_threshold) e target_sizes=[(altura, largura)].
 
-   Isso envia as imagens da pasta images/ uma por vez, aguardando cada resposta,
-   e imprime a direção escolhida no terminal do cliente.
+Para um ambiente novo, instale as dependências na venv escolhida:
+  .venv\Scripts\python.exe -m pip install torch torchvision accelerate transformers pillow qwen-vl-utils bitsandbytes pyzmq
+O build de PyTorch deve suportar a GPU/CUDA usada; a instalação genérica acima
+não é garantia de suporte a Blackwell. Não reinstale PyTorch se já funciona.
 
-3. Para parar: Ctrl+C em cada terminal (primeiro o cliente, depois o servidor).
+Qwen exige GPU NVIDIA com CUDA. DINO suporta CUDA e CPU.
+Ambos são carregados uma vez antes de abrir o servidor e não por frame.
+DINO usa float32 e disable_custom_kernels=True para evitar compilar extensões.
+O servidor imprime GPU, VRAM total/livre e pico alocado pelo PyTorch.
+A VRAM detectada no desenvolvimento é aproximadamente 8 GiB; consumo e
+latência devem ser medidos com os dois modelos e os frames usados no jogo.
+Se faltar memória, escolha explicitamente --dino-device cpu e reinicie.
 
-Opções úteis:
-- simulate_client.py --intervalo 1        -> espera 1 segundo após cada resposta
-- simulate_client.py --pasta ./images     -> muda a pasta de onde lê as imagens
-- server.py --max-new-tokens 512          -> altera o limite da resposta estruturada
-- server.py --debug-dir ./debug_data      -> muda a pasta dos dados de debug
+Download e execução offline
+--------------------------
+O primeiro carregamento pode baixar pesos e processors do Hugging Face.
+Depois que AMBOS os modelos estiverem no cache, use --local-files-only para
+impedir downloads: não é uma API de inferência, as imagens ficam locais.
+Se o cache estiver incompleto, o startup falha claramente; não abre um servidor
+sem modelos. --dino-model também aceita uma pasta local salva via save_pretrained.
 
-Configuração fixa:
-- Qwen2.5-VL-3B-Instruct em 4 bits (NF4 com double quantization).
-- A inferência exige uma GPU NVIDIA com CUDA.
-- O modelo inteiro fica na GPU e usa aproximadamente 3,4 GB no pico.
-- A imagem é enviada inteira, sem cortes e sem linhas desenhadas sobre a cena.
+Como rodar a simulação
+---------------------
+1. Terminal 1:
+   .venv\Scripts\python.exe server.py --debug-overlay
+   Aguarde: Servidor ZMQ escutando em tcp://*:5555
 
-Contrato da resposta:
-- O cliente recebe somente LEFT, SLIGHT_LEFT, CENTER, SLIGHT_RIGHT, RIGHT ou ERROR.
-- Cada valor representa a região horizontal para onde a boneca deve virar a cabeça.
-- A decisão indica para onde olhar, não para onde caminhar. Um perigo atrai a atenção.
-- A prioridade é RISK > EMOTION > CURIOSITY > NEUTRAL.
-- Dentro da mesma categoria, urgência, proximidade e destaque visual decidem.
-- Empates e cenas sem estímulo relevante resultam em CENTER.
-- A VLM escolhe a direção em uma segunda geração textual curta, usando o mapa regional.
-- Se o modelo gerar um mapa inválido, incompleto ou uma direção ambígua, o servidor envia ERROR.
+2. Terminal 2:
+   .venv\Scripts\python.exe simulate_client.py --intervalo 2
+   Envia imagens de images/ em loop. Cada envio aguarda a resposta e então
+   espera o intervalo: não é uma taxa fixa de frames por segundo.
 
-Análise regional:
-- A imagem é dividida em LEFT (0-18%), SLIGHT_LEFT (18-36%), CENTER (36-64%),
-  SLIGHT_RIGHT (64-82%) e RIGHT (82-100%). A faixa central mais larga reduz
-  oscilações quando um estímulo está próximo à frente da boneca.
-- A primeira geração recebe uma única imagem completa e cria listas curtas de
-   observações para todas as regiões, preservando o contexto global da cena.
-- O contexto do prompt informa que a cena é um jogo 3D low-poly/voxel.
-- A segunda geração compara o contexto combinado das regiões, não um único objeto focal.
-- A Unity recebe apenas a direção. A análise completa não faz parte do protocolo ZMQ.
+3. Ctrl+C para encerrar cada processo (primeiro o cliente).
 
-Resolução visual:
-- O teto fixo é 1505280 pixels e mantém a proporção da imagem.
-- Imagens próximas de 512x512 são usadas na resolução original.
+Opções do servidor:
+- --port 5555
+- --max-new-tokens 512
+- --dino-model IDEA-Research/grounding-dino-tiny
+- --dino-device cuda                 (ou cpu; Qwen permanece na GPU)
+- --dino-box-threshold 0.35          (limiar estrito de score: score > threshold)
+- --dino-text-threshold 0.25         (limiar dos tokens da descrição)
+- --local-files-only
+- --debug-dir ./debug_data
+- --debug-overlay                   (cópia separada com caixa e centro)
+Limiares devem ser finitos entre 0 e 1. Não abaixe indiscriminadamente os
+limiares para eliminar fallback: isso pode aumentar falsas detecções.
 
-Dados de debug:
-- Cada imagem recebida é salva na pasta debug_data.
-- O JSON pareado contém resposta_vlm, resposta_decisao_vlm, analise das cinco regiões,
-   direcao enviada, tempo_processamento_ms e erro.
-- A evidencia é uma frase observável sobre a região escolhida, não uma cadeia de raciocínio.
+Opções do cliente:
+- --host localhost --port 5555
+- --pasta ./images
+- --intervalo 2                     (espera após cada resposta)
+
+Contrato ZMQ e Unity (quebra o protocolo anterior)
+-------------------------------------------------
+Entrada: um frame de imagem ou multipart [contexto_utf8?, imagem_bytes].
+O servidor usa apenas a última parte como imagem; o contexto opcional não
+é enviado ao Qwen ou ao DINO. Socket REP, uma resposta por requisição.
+
+Saída: um único frame UTF-8 com JSON compacto, exatamente estas duas chaves:
+  {"position":{"x":0.72,"y":0.41},"emotion":"JOY"}
+
+position: exatamente x e y, números finitos entre 0 e 1.
+Origem (0,0) no canto INFERIOR ESQUERDO; (1,1) no canto superior direito.
+Para bbox=(xmin,ymin,xmax,ymax) da imagem de largura W e altura H:
+  x = (xmin + xmax) / (2 * W)
+  y = 1 - (ymin + ymax) / (2 * H)
+Isto é uma posição 2D de viewport, não uma posição de mundo 3D.
+A inversão de Y já é feita no Python; não a repita na Unity. Verifique também
+se a captura enviada pela Unity não está verticalmente invertida.
+
+emotion (sensação provocada na boneca, não a emoção do próprio objeto):
+- JOY: alegria
+- SADNESS: tristeza
+- FEAR: medo
+- ANGER: raiva
+- SURPRISE: surpresa
+- DISGUST: nojo
+- CURIOSITY: curiosidade
+- NEUTRAL: neutra
+
+Sem objeto relevante, sem caixa válida ou com erro de processamento:
+  {"position":{"x":0.5,"y":0.5},"emotion":"NEUTRAL"}
+A emoção original do Qwen fica no debug, mas o fallback de rede é NEUTRAL.
+O payload não inclui bbox, descrição, motivo, status ou erros. Um alvo legítimo
+no centro com emoção neutra é indistinguível de fallback na rede; o debug distingue.
+Nunca são enviadas as antigas direções LEFT/CENTER/... nem a string ERROR.
+O simulador rejeita explicitamente essas respostas antigas.
+
+O consumidor C# precisa desserializar position/emotion e mapear emotion às
+animações da boneca. O projeto Unity não está neste workspace; adaptar seu
+consumidor é necessário antes de conectar ao novo servidor.
+
+Dados de debug
+--------------
+O envio da resposta não depende da gravação de debug: erros de disco são
+registrados no console e não sobrescrevem uma resposta válida.
+- Bytes originais preservados com extensão do formato recebido; bytes inválidos .img.
+- JSON pareado: imagem, formato_imagem, dimensoes_imagem, resposta_vlm,
+  analise (inclui emotion original), consulta_dino, grounding (candidatos filtrados,
+  bbox xyxy selecionada, score, position), resposta_unity efetivamente enviada,
+  status, erro, tempo_qwen_ms, tempo_dino_ms e tempo_processamento_ms.
+- Status: ok, no_attention, not_found, image_error, qwen_error,
+  grounding_error ou validation_error. Sem objeto/sem detecção não é exceção.
+- Com --debug-overlay: imagem *_overlay.png com bbox verde e centro vermelho,
+  desenhada só depois da inferência. Nenhum modelo recebe essa cópia anotada.
+- JSONs antigos não são reescritos; o novo esquema é diferente.
+Tempos por modelo sincronizam CUDA. O total não inclui gravação de debug/rede.
+
+Avaliação no jogo
+----------------
+Avalie também frames reais low-poly/voxel: bordas, topo/base, imagem não quadrada,
+objetos pequenos, oclusão, múltiplas instâncias, eventos e ausência de estímulo.
+Inspecione overlay para confirmar a instância correta, não apenas um score alto.
+Meça latência por etapa, frequência de fallback e pico de VRAM após aquecimento.
 

@@ -1,0 +1,111 @@
+{
+  "imagem": "20261008_145313_209166.jpg",
+  "resposta_vlm": "```json\n{\n  \"attention_object\": \"yellow taxi\",\n  \"emotion\": \"CURIOSITY\"\n}\n```",
+  "analise": {
+    "attention_object": "yellow taxi",
+    "emotion": "CURIOSITY"
+  },
+  "consulta_dino": "yellow taxi.",
+  "grounding": {
+    "consulta": "yellow taxi.",
+    "candidatos": [
+      {
+        "bbox": [
+          235.68792724609375,
+          244.7772979736328,
+          322.64697265625,
+          300.477294921875
+        ],
+        "score": 0.8996539115905762
+      }
+    ],
+    "diagnostico": {
+      "box_threshold": 0.35,
+      "text_threshold": 0.25,
+      "melhor_score_bruto": 0.8996539115905762,
+      "propostas_top": [
+        {
+          "bbox": [
+            235.68793487548828,
+            244.7772922515869,
+            322.64696502685547,
+            300.47728538513184
+          ],
+          "score": 0.8996539115905762,
+          "acima_limiar": true
+        },
+        {
+          "bbox": [
+            211.52245712280273,
+            249.57359313964844,
+            253.92010879516602,
+            284.8062286376953
+          ],
+          "score": 0.125217467546463,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            228.80316257476807,
+            250.42846775054932,
+            253.92974758148193,
+            275.8448476791382
+          ],
+          "score": 0.1043991819024086,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            231.48200702667236,
+            250.38743686676025,
+            253.66118144989014,
+            267.846755027771
+          ],
+          "score": 0.06981365382671356,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            211.36379718780518,
+            250.30090713500977,
+            234.56228923797607,
+            282.32714462280273
+          ],
+          "score": 0.054207202047109604,
+          "acima_limiar": false
+        }
+      ],
+      "aviso": "Propostas brutas não são detecções aceitas nem scores de probabilidade calibrados."
+    },
+    "bbox": [
+      235.68792724609375,
+      244.7772979736328,
+      322.64697265625,
+      300.477294921875
+    ],
+    "score": 0.8996539115905762,
+    "position": {
+      "x": 0.5452489256858826,
+      "y": 0.46752481162548065
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 512,
+    "height": 512
+  },
+  "formato_imagem": "JPEG",
+  "imagem_sha256": "56da7b3756c0b9461483193737e14fe8ad2b6356a599f85ae3805845a4e4489e",
+  "resposta_unity": {
+    "position": {
+      "x": 0.5452489256858826,
+      "y": 0.46752481162548065
+    },
+    "emotion": "CURIOSITY",
+    "found": true
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3324.89,
+  "tempo_dino_ms": 375.22,
+  "tempo_processamento_ms": 3702.36,
+  "erro": null
+}

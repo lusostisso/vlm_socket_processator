@@ -1,13 +1,23 @@
 import json
+import math
 import re
 
 
-DIRECOES = ("LEFT", "SLIGHT_LEFT", "CENTER", "SLIGHT_RIGHT", "RIGHT")
+EMOCOES = ("JOY", "SADNESS", "FEAR", "ANGER", "SURPRISE", "DISGUST", "CURIOSITY", "NEUTRAL")
 _BLOCO_JSON = re.compile(r"\A```(?:json)?\s*(.*?)\s*```\Z", re.IGNORECASE | re.DOTALL)
 
 
 class RespostaVLMInvalida(ValueError):
     pass
+
+
+class RespostaUnityInvalida(ValueError):
+    pass
+
+
+def resposta_neutra():
+    """Cria um payload independente para evitar reutilizar o alvo de outro frame."""
+    return {"position": {"x": 0.5, "y": 0.5}, "emotion": "NEUTRAL"}
 
 
 def _conteudo_json(resposta_vlm):
@@ -34,28 +44,53 @@ def analisar_resposta_vlm(resposta_vlm):
     if not isinstance(dados, dict):
         raise RespostaVLMInvalida("A resposta da VLM deve ser um objeto JSON")
 
-    if set(dados) != {"attention_object", "reason", "direction"}:
+    if set(dados) != {"attention_object", "reason", "emotion"}:
         raise RespostaVLMInvalida(
-            "A resposta deve conter exatamente: attention_object, reason, direction"
+            "A resposta deve conter exatamente: attention_object, reason, emotion"
         )
 
     objeto = dados["attention_object"]
     if objeto is not None:
         objeto = _validar_texto(objeto, "attention_object")
+        if objeto.lower() == "null":
+            raise RespostaVLMInvalida("Use JSON null, não o texto 'null', para ausência de objeto")
 
     motivo = _validar_texto(dados["reason"], "reason")
-    direcao = dados["direction"]
-    if not isinstance(direcao, str) or direcao not in DIRECOES:
+    emocao = dados["emotion"]
+    if not isinstance(emocao, str) or emocao not in EMOCOES:
         raise RespostaVLMInvalida(
-            "O campo 'direction' deve ser uma destas direções: " + ", ".join(DIRECOES)
+            "O campo 'emotion' deve ser uma destas emoções: " + ", ".join(EMOCOES)
         )
-    if objeto is None and direcao != "CENTER":
+    if objeto is None and emocao != "NEUTRAL":
         raise RespostaVLMInvalida(
-            "Quando 'attention_object' for null, 'direction' deve ser CENTER"
+            "Quando 'attention_object' for null, 'emotion' deve ser NEUTRAL"
         )
 
     return {
         "attention_object": objeto,
         "reason": motivo,
-        "direction": direcao,
+        "emotion": emocao,
     }
+
+
+def validar_resposta_unity(dados):
+    """Valida o contrato de rede, incluindo números finitos e sem booleanos."""
+    if not isinstance(dados, dict) or set(dados) != {"position", "emotion"}:
+        raise RespostaUnityInvalida("A resposta deve conter exatamente: position, emotion")
+    posicao = dados["position"]
+    if not isinstance(posicao, dict) or set(posicao) != {"x", "y"}:
+        raise RespostaUnityInvalida("O campo 'position' deve conter exatamente: x, y")
+
+    coordenadas = {}
+    for eixo in ("x", "y"):
+        valor = posicao[eixo]
+        if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not 0 <= valor <= 1:
+            raise RespostaUnityInvalida(f"A coordenada '{eixo}' deve ser um número entre 0 e 1")
+        if not math.isfinite(valor):
+            raise RespostaUnityInvalida(f"A coordenada '{eixo}' deve ser finita")
+        coordenadas[eixo] = float(valor)
+
+    emocao = dados["emotion"]
+    if not isinstance(emocao, str) or emocao not in EMOCOES:
+        raise RespostaUnityInvalida("O campo 'emotion' deve ser uma destas emoções: " + ", ".join(EMOCOES))
+    return {"position": coordenadas, "emotion": emocao}

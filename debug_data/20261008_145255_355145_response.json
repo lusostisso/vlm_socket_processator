@@ -1,0 +1,93 @@
+{
+  "imagem": "20261008_145255_355145.jpg",
+  "resposta_vlm": "```json\n{\n  \"attention_object\": \"orange flames with red smoke\",\n  \"emotion\": \"FEAR\"\n}\n```",
+  "analise": {
+    "attention_object": "orange flames with red smoke",
+    "emotion": "FEAR"
+  },
+  "consulta_dino": "orange flames with red smoke.",
+  "grounding": {
+    "consulta": "orange flames with red smoke.",
+    "candidatos": [],
+    "diagnostico": {
+      "box_threshold": 0.35,
+      "text_threshold": 0.25,
+      "melhor_score_bruto": 0.31149476766586304,
+      "propostas_top": [
+        {
+          "bbox": [
+            358.93597412109375,
+            228.0560703277588,
+            391.7393798828125,
+            270.4086208343506
+          ],
+          "score": 0.31149476766586304,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            388.5477600097656,
+            14.993659973144531,
+            438.9807434082031,
+            99.00529479980469
+          ],
+          "score": 0.3065040111541748,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            423.6305456161499,
+            228.25722122192383,
+            454.63135623931885,
+            271.87043380737305
+          ],
+          "score": 0.26910337805747986,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            466.32315826416016,
+            276.5240249633789,
+            510.8564682006836,
+            327.38619232177734
+          ],
+          "score": 0.2628958225250244,
+          "acima_limiar": false
+        },
+        {
+          "bbox": [
+            388.8188533782959,
+            15.091243743896484,
+            438.76946449279785,
+            98.71774673461914
+          ],
+          "score": 0.20674452185630798,
+          "acima_limiar": false
+        }
+      ],
+      "aviso": "Propostas brutas não são detecções aceitas nem scores de probabilidade calibrados."
+    },
+    "bbox": null,
+    "score": null,
+    "position": null
+  },
+  "dimensoes_imagem": {
+    "width": 512,
+    "height": 512
+  },
+  "formato_imagem": "JPEG",
+  "imagem_sha256": "1967a56dc931030eb27e6d0ed504b0c55f292bd3f34c57dd7fd2da84840025ce",
+  "resposta_unity": {
+    "position": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "emotion": "NEUTRAL",
+    "found": false
+  },
+  "status": "not_found",
+  "tempo_qwen_ms": 3624.78,
+  "tempo_dino_ms": 380.13,
+  "tempo_processamento_ms": 4007.12,
+  "erro": null
+}
