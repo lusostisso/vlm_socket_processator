@@ -25,9 +25,11 @@ from localizacao_objeto import (
     localizar_objeto,
     validar_threshold,
 )
+from memoria_atencao import MemoriaAtencao
 
 MODEL_ID = "Qwen/Qwen2.5-VL-3B-Instruct"
 MAX_PIXELS = 1505280
+PREFIXO_RESPOSTA = '{"attention_object":'
 PASTA_DEBUG_PADRAO = Path(__file__).resolve().parent / "debug_data"
 EXTENSOES_POR_FORMATO = {
     "BMP": ".bmp",
@@ -64,30 +66,42 @@ def carregar_modelo(local_files_only=False):
     return model, processor
 
 
-def construir_prompt():
-    return """This single full image is a screenshot from a low-poly, voxel-style 3D video game. Do not look for photorealistic details.
+def bloco_memoria(memoria_resumo=None):
+    esgotados, novamente, orcamento = memoria_resumo or ([], [], "")
+    if not (esgotados or novamente):
+        return ""
+    memoria = (
+        "As she keeps walking, you keep receiving a new frame like this one. The following targets are "
+        "ones you yourself already chose to look at in earlier frames: they may not even be in this image "
+        "anymore, but she already explored them before; this works as her memory. Use it as context for "
+        "consistency, especially about the emotion, but judge what to look at now only from what you "
+        "actually see in this frame.\n"
+        f"{orcamento}\n"
+    )
+    if esgotados:
+        memoria += "Already looked at as many times as its relevance indicates, so it counts as already explored: do NOT choose again, unless it now looks noticeably bigger, meaning she got closer to it: " + ", ".join(esgotados) + ".\n"
+    if novamente:
+        memoria += "Looked at before, but not yet as many times as its relevance indicates: " + ", ".join(novamente) + ". You may choose to look at them again if they are still relevant.\n"
+    return memoria
 
-Inspect the entire image, including the sky, ground, edges, and readable signs. Choose exactly one visible object, person, animal, or event that most deserves the doll's attention.
 
-Priority order:
-1. Immediate care: concrete danger, threat, warning, unsafe edge, collision risk, fire, lightning, or approaching motion.
-2. Emotion: people, animals, social activity, fear, beauty, or another emotionally strong sight.
-3. Curiosity: unusual, surprising, or novel details.
+def construir_prompt(memoria_resumo=None):
+    memoria = bloco_memoria(memoria_resumo)
+    return """This image is a screenshot from a stylized low-poly 3D cartoon game.
 
-Within the same priority, prefer the more urgent, close, and visually prominent candidate. Danger attracts the gaze; do not choose the safest walking route. Nearby people, animals, and moving vehicles outrank static street furniture. Parking meters, hydrants, bollards, poles, and ordinary traffic signs are neutral unless they create an immediate hazard or contain an explicit warning. Ordinary trees, rocks, fog, darkness, mountains, buildings, paths, or clear sky are not dangers without a concrete warning or unsafe event. Ignore the viewer's own hands, body, backpack, or held equipment unless visibly damaged or involved in an unusual event.
+It corresponds to the view of a female young child walking down a street she knows by heart. She reacts emotionally to the world around her, the same way as a typical child.
 
-Describe the chosen target as one short English noun phrase suitable for an object detector. Include visible distinguishing attributes such as color, clothing, or object type when useful. For an event, select its concrete visible anchor, such as the burning vehicle or the lightning bolt, not an abstract concept like danger. Do not provide directions, coordinates, image regions, or bounding boxes. A separate detector handles localization.
+Your task: choose the one visible target most meaningful for her to look at right now, rate how strongly it deserves her attention, and decide what emotion it evokes in her based on the image. Judge as if you were her, relying only on what you can see: do not invent a backstory, a hidden danger, or an imagined situation around the target.
 
-Choose exactly one emotion describing the doll's reaction to the target, NOT the target's own emotional state: JOY (pleasure or beauty), SADNESS (loss or suffering), FEAR (danger or threat), ANGER (injustice or hostility), SURPRISE (unexpected sight), DISGUST (repulsion), CURIOSITY (interest in something novel), or NEUTRAL (no emotional reaction). Base it on visible evidence without inventing events.
+Rate how strongly the target deserves her attention, from 1 (not urgent) to 3 (extremely urgent).
 
-If nothing deserves attention under these criteria, use JSON null (not the string "null") for attention_object and NEUTRAL for emotion.
+For emotion, decide how the character child reacts to the target: happy, sad, scary or ordinary. This emotion decision will guide her facial expression when looking at the target.
 
-Return only one JSON object with exactly this structure. Do not use Markdown or add commentary:
-{
-    "attention_object": "short English visual description of the chosen object",
-    "reason": "why it deserves attention",
-    "emotion": "JOY | SADNESS | FEAR | ANGER | SURPRISE | DISGUST | CURIOSITY | NEUTRAL"
-}"""
+Describe the target in English, written to be used as input for an object detector. Be careful to add attributes that distinguish it from similar objects, to help the detector identify it correctly.
+
+""" + memoria + """Looking straight ahead, instead of any specific target, is also a valid choice. If you judge that looking ahead is more important than any target in the frame, use JSON null (not the string "null") for attention_object, 1 for relevance, and ordinary for emotion.
+Return only one JSON object, on a single line:
+{"attention_object": "noun phrase", "relevance": 1 to 3, "emotion": "happy | sad | scary | ordinary"}"""
 
 
 def gerar_resposta(model, processor, messages, max_new_tokens, image_inputs=None, video_inputs=None):
@@ -95,7 +109,7 @@ def gerar_resposta(model, processor, messages, max_new_tokens, image_inputs=None
         messages,
         tokenize=False,
         add_generation_prompt=True,
-    )
+    ) + PREFIXO_RESPOSTA
 
     argumentos_processor = {
         "text": [text],
@@ -115,6 +129,8 @@ def gerar_resposta(model, processor, messages, max_new_tokens, image_inputs=None
             do_sample=False,
             num_beams=1,
             use_cache=True,
+            stop_strings=["}"],
+            tokenizer=processor.tokenizer,
         )
 
     generated_ids_trimmed = [
@@ -128,7 +144,13 @@ def gerar_resposta(model, processor, messages, max_new_tokens, image_inputs=None
         clean_up_tokenization_spaces=False,
     )[0]
 
-    return output_text
+    return PREFIXO_RESPOSTA + _ate_fechar_json(output_text)
+
+
+def _ate_fechar_json(texto):
+    """A parada por string pode deixar texto depois do primeiro }; o JSON não tem chaves aninhadas."""
+    fim = texto.find("}")
+    return texto if fim < 0 else texto[:fim + 1]
 
 
 def processar_frame(
@@ -136,9 +158,10 @@ def processar_frame(
     processor,
     imagem,
     max_new_tokens,
+    memoria_resumo=None,
 ):
     conteudo = [
-        {"type": "text", "text": construir_prompt()},
+        {"type": "text", "text": construir_prompt(memoria_resumo)},
         {
             "type": "image",
             "image": imagem,
@@ -172,6 +195,7 @@ def _resultado_inicial():
         "dimensoes_imagem": None,
         "formato_imagem": None,
         "resposta_unity": resposta_neutra(),
+        "memoria": None,
         "status": "image_error",
         "tempo_qwen_ms": 0.0,
         "tempo_dino_ms": 0.0,
@@ -205,6 +229,8 @@ def executar_pipeline(
     max_new_tokens=512,
     box_threshold=BOX_THRESHOLD,
     text_threshold=TEXT_THRESHOLD,
+    memoria=None,
+    memoria_no_prompt=True,
 ):
     resultado = _resultado_inicial()
     imagem = None
@@ -215,10 +241,17 @@ def executar_pipeline(
             imagem = original.convert("RGB")
         resultado["dimensoes_imagem"] = {"width": imagem.width, "height": imagem.height}
 
+        memoria_resumo = None
+        if memoria is not None:
+            memoria.expirar()
+            if memoria_no_prompt:
+                memoria_resumo = memoria.resumo_prompt()
+            resultado["memoria"] = {"antes": memoria.estado(), "decisao": None, "depois": None}
+
         resultado["status"] = "qwen_error"
         resultado["resposta_vlm"] = _medir_etapa(
             resultado, "tempo_qwen_ms", model, processar_frame,
-            model, processor, imagem, max_new_tokens,
+            model, processor, imagem, max_new_tokens, memoria_resumo,
         )
         resultado["status"] = "validation_error"
         analise = analisar_resposta_vlm(resultado["resposta_vlm"])
@@ -226,6 +259,10 @@ def executar_pipeline(
         if analise["attention_object"] is None:
             resultado["status"] = "no_attention"
             return resultado
+        if memoria is not None:
+            resultado["memoria"]["decisao"] = memoria.avaliar(
+                analise["attention_object"], emocao=analise["emotion"],
+            )
 
         resultado["status"] = "grounding_error"
         resultado["consulta_dino"] = construir_consulta(analise["attention_object"])
@@ -239,12 +276,26 @@ def executar_pipeline(
             resultado["status"] = "not_found"
             return resultado
 
+        x_min, y_min, x_max, y_max = grounding["bbox"]
+        area = (x_max - x_min) * (y_max - y_min) / (imagem.width * imagem.height)
+        if memoria is not None:
+            decisao = memoria.avaliar(analise["attention_object"], area, analise["emotion"])
+            resultado["memoria"]["decisao"] = decisao
+            resultado["memoria"]["area"] = round(area, 4)
+            if memoria.bloqueia(decisao):
+                # O DINO já rodou: sem crescimento da caixa, o alvo esgotado não vira um novo olhar.
+                resultado["status"] = "habituated"
+                return resultado
+
         resultado["status"] = "validation_error"
         resultado["resposta_unity"] = validar_resposta_unity({
             "position": grounding["position"],
             "emotion": analise["emotion"],
         })
         resultado["status"] = "ok"
+        if memoria is not None:
+            memoria.registrar(analise["attention_object"], analise["relevance"], analise["emotion"], area)
+            resultado["memoria"]["depois"] = memoria.estado()
     except Exception as exc:
         resultado["erro"] = f"{type(exc).__name__}: {exc}"
         resultado["resposta_unity"] = resposta_neutra()
@@ -312,6 +363,8 @@ def atender_requisicao(
     box_threshold=BOX_THRESHOLD,
     text_threshold=TEXT_THRESHOLD,
     debug_overlay=False,
+    memoria=None,
+    memoria_no_prompt=True,
 ):
     """Uma resposta por mensagem recebida; erros de debug não alteram o payload."""
     resultado = _resultado_inicial()
@@ -322,6 +375,8 @@ def atender_requisicao(
             max_new_tokens=max_new_tokens,
             box_threshold=box_threshold,
             text_threshold=text_threshold,
+            memoria=memoria,
+            memoria_no_prompt=memoria_no_prompt,
         )
         resultado["resposta_unity"] = validar_resposta_unity(resultado["resposta_unity"])
         mensagem = json.dumps(resultado["resposta_unity"], separators=(",", ":"), allow_nan=False)
@@ -350,7 +405,14 @@ def atender_requisicao(
         f" | Qwen: {resultado['tempo_qwen_ms']:.0f}ms; DINO: {resultado['tempo_dino_ms']:.0f}ms"
     )
     if resultado["analise"] is not None:
-        print(f"  {resultado['analise']['attention_object']}: {resultado['analise']['reason']}")
+        print(f"  {resultado['analise']['attention_object']}")
+    if resultado["memoria"] is not None:
+        analise = resultado["analise"] or {}
+        print(
+            f"  memória: {resultado['memoria']['decisao']} | relevância={analise.get('relevance')} | "
+            f"área={resultado['memoria'].get('area')} | "
+            f"entradas={len(resultado['memoria']['depois'] or resultado['memoria']['antes'])}"
+        )
     if resultado["erro"] is not None:
         print(f"  Erro: {resultado['erro']}")
     return resultado
@@ -397,12 +459,49 @@ def main():
     parser.add_argument("--dino-box-threshold", type=_threshold_arg, default=BOX_THRESHOLD)
     parser.add_argument("--dino-text-threshold", type=_threshold_arg, default=TEXT_THRESHOLD)
     parser.add_argument("--debug-overlay", action="store_true", help="Salvar cópia com bbox e centro desenhados")
+    parser.add_argument("--sem-memoria", action="store_true", help="Desativar a memória de alvos já olhados")
+    parser.add_argument(
+        "--memoria-aceitar-saturados",
+        action="store_true",
+        help="Aceitar alvo que já esgotou os olhares (padrão: responder neutro, olhando à frente)",
+    )
+    parser.add_argument("--memoria-capacidade", type=int, default=6, help="Alvos lembrados (padrão: 6)")
+    parser.add_argument("--memoria-ttl", type=float, default=60.0, help="Segundos até esquecer um alvo (padrão: 60)")
+    parser.add_argument(
+        "--memoria-olhares-max",
+        type=int,
+        default=3,
+        help="Olhares permitidos a um alvo de relevância 3; os menores escalam (padrão: 3)",
+    )
+    parser.add_argument(
+        "--memoria-fator-area",
+        type=float,
+        default=2.0,
+        help="Quantas vezes a área da caixa deve crescer para recomeçar os olhares de um alvo (padrão: 2)",
+    )
+    parser.add_argument(
+        "--memoria-sem-prompt",
+        action="store_true",
+        help="Não listar no prompt os nomes já vistos (padrão: listar; o bloqueio no código continua)",
+    )
     parser.add_argument("--local-files-only", action="store_true", help="Usar somente pesos e processors locais/cache")
     args = parser.parse_args()
     if args.max_new_tokens <= 0:
         parser.error("--max-new-tokens deve ser positivo")
     if not 1 <= args.port <= 65535:
         parser.error("--port deve estar entre 1 e 65535")
+    memoria = None
+    if not args.sem_memoria:
+        try:
+            memoria = MemoriaAtencao(
+                args.memoria_capacidade,
+                args.memoria_ttl,
+                args.memoria_olhares_max,
+                bloquear_saturados=not args.memoria_aceitar_saturados,
+                fator_area=args.memoria_fator_area,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
 
     imprimir_memoria_gpu()
     print("Carregando Qwen2.5-VL-3B em int4...")
@@ -423,7 +522,7 @@ def main():
         socket.bind(f"tcp://*:{args.port}")
         print(f"Servidor ZMQ escutando em tcp://*:{args.port}")
         print("Formato esperado por mensagem (multipart): [contexto_utf8?] + [imagem_bytes]")
-        print('Resposta: {"position":{"x":0.5,"y":0.5},"emotion":"NEUTRAL"}')
+        print('Resposta: {"position":{"x":0.5,"y":0.5},"emotion":"ordinary"}')
         print(f"Dados de debug serão salvos em: {args.debug_dir.resolve()}")
         print("Aguardando frames da Unity...\n")
 
@@ -435,6 +534,8 @@ def main():
                 box_threshold=args.dino_box_threshold,
                 text_threshold=args.dino_text_threshold,
                 debug_overlay=args.debug_overlay,
+                memoria=memoria,
+                memoria_no_prompt=not args.memoria_sem_prompt,
             )
     except KeyboardInterrupt:
         print("\nServidor encerrado.")

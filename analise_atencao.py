@@ -3,7 +3,15 @@ import math
 import re
 
 
-EMOCOES = ("JOY", "SADNESS", "FEAR", "ANGER", "SURPRISE", "DISGUST", "CURIOSITY", "NEUTRAL")
+EMOCOES = ("happy", "sad", "scary", "interesting", "ordinary")
+EMOCAO_NEUTRA = "ordinary"
+_SINONIMOS_EMOCAO = {
+    "scared": "scary", "afraid": "scary", "frightened": "scary", "fear": "scary",
+    "joy": "happy", "joyful": "happy", "glad": "happy", "fun": "happy", "cheerful": "happy", "pleasant": "happy",
+    "sorrow": "sad", "unhappy": "sad", "upset": "sad",
+    "curious": "interesting",
+    "neutral": "ordinary", "normal": "ordinary", "boring": "ordinary",
+}
 _BLOCO_JSON = re.compile(r"\A```(?:json)?\s*(.*?)\s*```\Z", re.IGNORECASE | re.DOTALL)
 
 
@@ -17,7 +25,7 @@ class RespostaUnityInvalida(ValueError):
 
 def resposta_neutra():
     """Cria um payload independente para evitar reutilizar o alvo de outro frame."""
-    return {"position": {"x": 0.5, "y": 0.5}, "emotion": "NEUTRAL"}
+    return {"position": {"x": 0.5, "y": 0.5}, "emotion": EMOCAO_NEUTRA}
 
 
 def _conteudo_json(resposta_vlm):
@@ -35,6 +43,26 @@ def _validar_texto(valor, campo):
     return valor.strip()
 
 
+def _normalizar_emocao(valor):
+    """Ignora maiúsculas/espaços e sinônimos próximos; rótulo fora dos cinco é inválido."""
+    if not isinstance(valor, str):
+        return valor
+    rotulo = valor.strip().lower()
+    return _SINONIMOS_EMOCAO.get(rotulo, rotulo)
+
+
+def _normalizar_relevancia(valor):
+    """Devolve (relevância 1-3, usou_padrão); ausente ou ilegível vira 1, o menor orçamento de olhares."""
+    if isinstance(valor, str):
+        try:
+            valor = float(valor.strip())
+        except ValueError:
+            return 1, True
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
+        return 1, True
+    return min(3, max(1, round(valor))), False
+
+
 def analisar_resposta_vlm(resposta_vlm):
     try:
         dados = json.loads(_conteudo_json(resposta_vlm))
@@ -44,9 +72,10 @@ def analisar_resposta_vlm(resposta_vlm):
     if not isinstance(dados, dict):
         raise RespostaVLMInvalida("A resposta da VLM deve ser um objeto JSON")
 
-    if set(dados) != {"attention_object", "reason", "emotion"}:
+    obrigatorios = {"attention_object", "emotion"}
+    if not obrigatorios <= set(dados) <= obrigatorios | {"relevance", "reason"}:
         raise RespostaVLMInvalida(
-            "A resposta deve conter exatamente: attention_object, reason, emotion"
+            "A resposta deve conter attention_object, emotion e, opcionalmente, relevance e reason"
         )
 
     objeto = dados["attention_object"]
@@ -55,22 +84,25 @@ def analisar_resposta_vlm(resposta_vlm):
         if objeto.lower() == "null":
             raise RespostaVLMInvalida("Use JSON null, não o texto 'null', para ausência de objeto")
 
-    motivo = _validar_texto(dados["reason"], "reason")
-    emocao = dados["emotion"]
+    relevancia, relevancia_padrao = _normalizar_relevancia(dados.get("relevance"))
+    emocao = _normalizar_emocao(dados["emotion"])
     if not isinstance(emocao, str) or emocao not in EMOCOES:
         raise RespostaVLMInvalida(
             "O campo 'emotion' deve ser uma destas emoções: " + ", ".join(EMOCOES)
         )
-    if objeto is None and emocao != "NEUTRAL":
+    if objeto is None and emocao != EMOCAO_NEUTRA:
         raise RespostaVLMInvalida(
-            "Quando 'attention_object' for null, 'emotion' deve ser NEUTRAL"
+            f"Quando 'attention_object' for null, 'emotion' deve ser {EMOCAO_NEUTRA}"
         )
 
-    return {
+    analise = {
         "attention_object": objeto,
-        "reason": motivo,
+        "relevance": relevancia,
         "emotion": emocao,
     }
+    if relevancia_padrao:
+        analise["relevance_padrao"] = True
+    return analise
 
 
 def validar_resposta_unity(dados):
