@@ -1,6 +1,7 @@
 """Localização textual com Grounding DINO, sem API remota ou localização pelo Qwen."""
 
 import math
+import re
 
 import torch
 from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
@@ -9,6 +10,9 @@ from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
 DINO_MODEL_ID = "IDEA-Research/grounding-dino-tiny"
 BOX_THRESHOLD = 0.35
 TEXT_THRESHOLD = 0.25
+COMPLEMENTO_DE_LUGAR = re.compile(
+    r"\s+(?:on|in|at|near|by|under|behind|beside|along|across|over|next to|in front of)\s+",
+)
 
 
 def validar_threshold(valor):
@@ -40,6 +44,8 @@ def construir_consulta(objeto):
         raise ValueError("O DINO exige uma descrição visual não vazia do objeto")
     # Uma única expressão nominal. O ponto delimita a consulta textual do detector.
     consulta = objeto.strip().lower().rstrip(". ")
+    # O complemento de lugar ("on sidewalk") faz o DINO devolver o próprio lugar quando o objeto não está na imagem.
+    consulta = COMPLEMENTO_DE_LUGAR.split(consulta, maxsplit=1)[0].strip() or consulta
     if not consulta:
         raise ValueError("A descrição visual não pode conter somente pontuação")
     return consulta + "."

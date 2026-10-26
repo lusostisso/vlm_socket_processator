@@ -3,8 +3,9 @@ Pipeline de atenção: Qwen + Grounding DINO local
 
 1. A imagem inteira é decodificada em RGB uma vez, sem cortes ou anotações.
 2. Qwen2.5-VL-3B-Instruct em 4 bits (NF4) escolhe um objeto e a emoção da boneca.
-   Uma geração retorna exatamente attention_object, reason e emotion.
-  Descrição visual em inglês e motivo não têm limite de palavras na validação.
+   Uma geração retorna exatamente attention_object e emotion (campos extras
+   como relevance ou reason são aceitos e ignorados).
+   A descrição visual em inglês não tem limite de palavras na validação.
    Qwen NÃO decide direção, coordenadas ou bounding box.
 3. Grounding DINO recebe a mesma imagem + descrição visual do objeto.
    Modelo padrão: IDEA-Research/grounding-dino-tiny, local via Transformers.
@@ -78,6 +79,10 @@ Opções do servidor:
 - --local-files-only
 - --debug-dir ./debug_data
 - --debug-overlay                   (cópia separada com caixa e centro)
+- --sem-memoria                     (desativa a memória de decisões passadas)
+- --memoria-capacidade 6            (quantas decisões são lembradas)
+- --memoria-ttl 60                  (segundos até esquecer uma decisão)
+- --memoria-sem-prompt              (não lista as decisões passadas no prompt)
 Limiares devem ser finitos entre 0 e 1. Não abaixe indiscriminadamente os
 limiares para eliminar fallback: isso pode aumentar falsas detecções.
 
@@ -126,6 +131,19 @@ O consumidor C# precisa desserializar position/emotion e mapear emotion às
 animações da boneca. O projeto Unity não está neste workspace; adaptar seu
 consumidor é necessário antes de conectar ao novo servidor.
 
+Memória de decisões passadas
+----------------------------
+A VLM escolhe somente o alvo e a emoção. O servidor guarda essas decisões
+(nome parecido e cores compatíveis = mesmo alvo, que é atualizado em vez de
+duplicado) e as repassa à VLM como contexto. A memória não bloqueia nem filtra
+nada: todo alvo escolhido é localizado e enviado à Unity.
+- O prompt lista cada alvo com a última emoção dada a ele. A emoção vale só
+  para o mesmo objeto; objetos diferentes devem ser avaliados por conta própria.
+- Decisões são esquecidas após --memoria-ttl segundos ou acima da
+  --memoria-capacidade (as mais antigas saem primeiro).
+- --memoria-sem-prompt mantém a memória mas não a envia à VLM;
+  --sem-memoria a desativa.
+
 Dados de debug
 --------------
 O envio da resposta não depende da gravação de debug: erros de disco são
@@ -135,6 +153,7 @@ registrados no console e não sobrescrevem uma resposta válida.
   analise (inclui emotion original), consulta_dino, grounding (candidatos filtrados,
   bbox xyxy selecionada, score, position), resposta_unity efetivamente enviada,
   status, erro, tempo_qwen_ms, tempo_dino_ms e tempo_processamento_ms.
+- memoria: estado (objeto, emoção, idade) antes e depois do frame.
 - Status: ok, no_attention, not_found, image_error, qwen_error,
   grounding_error ou validation_error. Sem objeto/sem detecção não é exceção.
 - Com --debug-overlay: imagem *_overlay.png com bbox verde e centro vermelho,
