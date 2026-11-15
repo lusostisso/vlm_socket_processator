@@ -73,7 +73,8 @@ def bloco_memoria(decisoes=None):
         return ""
     return (
         "As she walks, you receive a new frame at each moment.\n"
-        "Choose exactly one target that is visible in the current frame. "
+        "Choose one visible target that is meaningful for her to look at."
+         "Alternatively, if no target is more meaningful than looking ahead, choose null."
         "Do not choose an object based only on previous frames.\n\n"
 
         "Previous decisions list objects selected in earlier frames and "
