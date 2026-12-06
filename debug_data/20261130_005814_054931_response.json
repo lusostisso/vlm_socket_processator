@@ -1,0 +1,73 @@
+{
+  "imagem": "20261130_005814_054931.jpg",
+  "resposta_vlm": "{\"attention_object\": \"yellow slide\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "yellow slide",
+    "emotion": "happy"
+  },
+  "consulta_dino": "yellow slide.",
+  "grounding": {
+    "consulta": "yellow slide.",
+    "candidatos": [
+      {
+        "bbox": [
+          489.2295837402344,
+          546.3460083007812,
+          625.8153076171875,
+          712.5199584960938
+        ],
+        "score": 0.8148348331451416
+      }
+    ],
+    "bbox": [
+      489.2295837402344,
+      546.3460083007812,
+      625.8153076171875,
+      712.5199584960938
+    ],
+    "score": 0.8148348331451416,
+    "position": {
+      "x": 0.5444555133581161,
+      "y": 0.3853193521499634
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.5444555133581161,
+      "y": 0.3853193521499634
+    },
+    "emotion": "happy",
+    "label": "yellow slide"
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "red swing set with yellow flowers nearby",
+        "emocao": "happy",
+        "idade_s": 0.2
+      }
+    ],
+    "depois": [
+      {
+        "objeto": "yellow slide",
+        "emocao": "happy",
+        "idade_s": 0.0
+      },
+      {
+        "objeto": "red swing set with yellow flowers nearby",
+        "emocao": "happy",
+        "idade_s": 3.8
+      }
+    ]
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3333.31,
+  "tempo_dino_ms": 313.02,
+  "tempo_processamento_ms": 3652.7,
+  "erro": null
+}

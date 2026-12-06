@@ -1,0 +1,77 @@
+{
+  "imagem": "20261130_005907_403789.jpg",
+  "resposta_vlm": "{\"attention_object\": \"statue of a woman wearing a crown\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "statue of a woman wearing a crown",
+    "emotion": "happy"
+  },
+  "consulta_dino": "statue of a woman wearing a crown.",
+  "grounding": {
+    "consulta": "statue of a woman wearing a crown.",
+    "candidatos": [
+      {
+        "bbox": [
+          346.4062194824219,
+          380.7892761230469,
+          427.0453796386719,
+          551.5797119140625
+        ],
+        "score": 0.8428512811660767
+      },
+      {
+        "bbox": [
+          346.80059814453125,
+          381.12579345703125,
+          426.69708251953125,
+          551.33056640625
+        ],
+        "score": 0.545533299446106
+      }
+    ],
+    "bbox": [
+      346.4062194824219,
+      380.7892761230469,
+      427.0453796386719,
+      551.5797119140625
+    ],
+    "score": 0.8428512811660767,
+    "position": {
+      "x": 0.37766191363334656,
+      "y": 0.5447417050600052
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.37766191363334656,
+      "y": 0.5447417050600052
+    },
+    "emotion": "happy",
+    "label": "statue of a woman wearing a crown"
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "statue of a woman wearing a crown",
+        "emocao": "happy",
+        "idade_s": 0.6
+      }
+    ],
+    "depois": [
+      {
+        "objeto": "statue of a woman wearing a crown",
+        "emocao": "happy",
+        "idade_s": 0.0
+      }
+    ]
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3472.74,
+  "tempo_dino_ms": 292.29,
+  "tempo_processamento_ms": 3773.34,
+  "erro": null
+}

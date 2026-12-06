@@ -1,0 +1,71 @@
+{
+  "imagem": "20261130_005839_507242.jpg",
+  "resposta_vlm": "{\"attention_object\": \"hotdog cart with yellow umbrella\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "hotdog cart with yellow umbrella",
+    "emotion": "happy"
+  },
+  "consulta_dino": "hotdog cart with yellow umbrella.",
+  "grounding": {
+    "consulta": "hotdog cart with yellow umbrella.",
+    "candidatos": [
+      {
+        "bbox": [
+          3.076568603515625,
+          339.16265869140625,
+          336.29345703125,
+          749.8475952148438
+        ],
+        "score": 0.6011590361595154
+      },
+      {
+        "bbox": [
+          23.71868896484375,
+          339.5789489746094,
+          293.8837585449219,
+          584.53076171875
+        ],
+        "score": 0.3529742956161499
+      }
+    ],
+    "bbox": [
+      3.076568603515625,
+      339.16265869140625,
+      336.29345703125,
+      749.8475952148438
+    ],
+    "score": 0.6011590361595154,
+    "position": {
+      "x": 0.1657080203294754,
+      "y": 0.46825671195983887
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.1657080203294754,
+      "y": 0.46825671195983887
+    },
+    "emotion": "happy",
+    "label": "hotdog cart with yellow umbrella"
+  },
+  "memoria": {
+    "antes": [],
+    "depois": [
+      {
+        "objeto": "hotdog cart with yellow umbrella",
+        "emocao": "happy",
+        "idade_s": 0.0
+      }
+    ]
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3581.28,
+  "tempo_dino_ms": 316.13,
+  "tempo_processamento_ms": 3906.78,
+  "erro": null
+}

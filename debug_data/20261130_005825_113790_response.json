@@ -1,0 +1,105 @@
+{
+  "imagem": "20261130_005825_113790.jpg",
+  "resposta_vlm": "{\"attention_object\": \"red swing set with yellow flowers nearby\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "red swing set with yellow flowers nearby",
+    "emotion": "happy"
+  },
+  "consulta_dino": "red swing set with yellow flowers nearby.",
+  "grounding": {
+    "consulta": "red swing set with yellow flowers nearby.",
+    "candidatos": [
+      {
+        "bbox": [
+          747.047607421875,
+          646.2510986328125,
+          797.946044921875,
+          698.7081298828125
+        ],
+        "score": 0.5643826723098755
+      },
+      {
+        "bbox": [
+          815.2133178710938,
+          612.7625732421875,
+          857.4911499023438,
+          654.942626953125
+        ],
+        "score": 0.4786195158958435
+      },
+      {
+        "bbox": [
+          468.51617431640625,
+          507.33233642578125,
+          657.6555786132812,
+          723.4439086914062
+        ],
+        "score": 0.3553871512413025
+      },
+      {
+        "bbox": [
+          61.5489616394043,
+          621.1356201171875,
+          121.74397277832031,
+          680.7850341796875
+        ],
+        "score": 0.3506278097629547
+      }
+    ],
+    "bbox": [
+      747.047607421875,
+      646.2510986328125,
+      797.946044921875,
+      698.7081298828125
+    ],
+    "score": 0.5643826723098755,
+    "position": {
+      "x": 0.7543914318084717,
+      "y": 0.343281626701355
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.7543914318084717,
+      "y": 0.343281626701355
+    },
+    "emotion": "happy",
+    "label": "red swing set with yellow flowers nearby"
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "yellow slide",
+        "emocao": "happy",
+        "idade_s": 0.2
+      },
+      {
+        "objeto": "red swing set with yellow flowers nearby",
+        "emocao": "happy",
+        "idade_s": 11.2
+      }
+    ],
+    "depois": [
+      {
+        "objeto": "red swing set with yellow flowers nearby",
+        "emocao": "happy",
+        "idade_s": 0.0
+      },
+      {
+        "objeto": "yellow slide",
+        "emocao": "happy",
+        "idade_s": 3.9
+      }
+    ]
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3380.15,
+  "tempo_dino_ms": 291.44,
+  "tempo_processamento_ms": 3677.66,
+  "erro": null
+}

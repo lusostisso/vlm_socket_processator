@@ -1,0 +1,71 @@
+{
+  "imagem": "20261130_005709_256063.jpg",
+  "resposta_vlm": "{\"attention_object\": \"brown chicken with yellow feet\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "brown chicken with yellow feet",
+    "emotion": "happy"
+  },
+  "consulta_dino": "brown chicken with yellow feet.",
+  "grounding": {
+    "consulta": "brown chicken with yellow feet.",
+    "candidatos": [
+      {
+        "bbox": [
+          230.093994140625,
+          640.3137817382812,
+          297.63385009765625,
+          705.3047485351562
+        ],
+        "score": 0.3983868956565857
+      },
+      {
+        "bbox": [
+          143.94680786132812,
+          668.4397583007812,
+          214.203125,
+          748.3820190429688
+        ],
+        "score": 0.4267396032810211
+      }
+    ],
+    "bbox": [
+      143.94680786132812,
+      668.4397583007812,
+      214.203125,
+      748.3820190429688
+    ],
+    "score": 0.4267396032810211,
+    "position": {
+      "x": 0.17487789690494537,
+      "y": 0.30819249153137207
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.17487789690494537,
+      "y": 0.30819249153137207
+    },
+    "emotion": "happy",
+    "label": "brown chicken with yellow feet"
+  },
+  "memoria": {
+    "antes": [],
+    "depois": [
+      {
+        "objeto": "brown chicken with yellow feet",
+        "emocao": "happy",
+        "idade_s": 0.0
+      }
+    ]
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 7968.46,
+  "tempo_dino_ms": 787.36,
+  "tempo_processamento_ms": 8919.02,
+  "erro": null
+}

@@ -1,0 +1,73 @@
+{
+  "imagem": "20261130_005741_981932.jpg",
+  "resposta_vlm": "{\"attention_object\": \"yellow slide\", \"emotion\": \"scary\"}",
+  "analise": {
+    "attention_object": "yellow slide",
+    "emotion": "scary"
+  },
+  "consulta_dino": "yellow slide.",
+  "grounding": {
+    "consulta": "yellow slide.",
+    "candidatos": [
+      {
+        "bbox": [
+          614.4688110351562,
+          409.1496887207031,
+          720.1095581054688,
+          506.2736511230469
+        ],
+        "score": 0.7899301052093506
+      }
+    ],
+    "bbox": [
+      614.4688110351562,
+      409.1496887207031,
+      720.1095581054688,
+      506.2736511230469
+    ],
+    "score": 0.7899301052093506,
+    "position": {
+      "x": 0.6516495943069458,
+      "y": 0.553015947341919
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.6516495943069458,
+      "y": 0.553015947341919
+    },
+    "emotion": "scary",
+    "label": "yellow slide"
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "chickens on grass",
+        "emocao": "ordinary",
+        "idade_s": 0.2
+      }
+    ],
+    "depois": [
+      {
+        "objeto": "yellow slide",
+        "emocao": "scary",
+        "idade_s": 0.0
+      },
+      {
+        "objeto": "chickens on grass",
+        "emocao": "ordinary",
+        "idade_s": 3.6
+      }
+    ]
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3178.26,
+  "tempo_dino_ms": 287.26,
+  "tempo_processamento_ms": 3471.7,
+  "erro": null
+}

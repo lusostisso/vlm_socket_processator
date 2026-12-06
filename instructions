@@ -1,170 +1,261 @@
-Pipeline de atenção: Qwen + Grounding DINO local
-================================================
+Gaze reativo guiado por VLM: descrição do sistema (base para o artigo)
+======================================================================
 
-1. A imagem inteira é decodificada em RGB uma vez, sem cortes ou anotações.
-2. Qwen2.5-VL-3B-Instruct em 4 bits (NF4) escolhe um objeto e a emoção da boneca.
-   Uma geração retorna exatamente attention_object e emotion (campos extras
-   como relevance ou reason são aceitos e ignorados).
-   A descrição visual em inglês não tem limite de palavras na validação.
-   Qwen NÃO decide direção, coordenadas ou bounding box.
-3. Grounding DINO recebe a mesma imagem + descrição visual do objeto.
-   Modelo padrão: IDEA-Research/grounding-dino-tiny, local via Transformers.
-   Não são necessários API cloud, pacote groundingdino, SAM ou supervision.
-   O pós-processamento fornece caixas xyxy em pixels da imagem ORIGINAL.
-   Caixas inválidas são descartadas; caixas parcialmente fora são recortadas.
-   Entre candidatas acima do limiar, seleciona-se a de maior score.
-4. O servidor responde à Unity com o centro normalizado da caixa e a emoção.
+Descreve o sistema como ele roda com
 
-O olhar continua priorizando cuidado/perigo > emoção > curiosidade.
-É um alvo para olhar, não uma sugestão de rota segura para caminhar.
-Em eventos, Qwen deve escolher uma âncora concreta visível para localizar.
-Descrições com atributos visuais ajudam, mas múltiplos objetos iguais podem
-gerar ambiguidade: maior score não garante a instância pretendida pelo Qwen.
-Não há tracking, suavização temporal ou conversão para coordenadas 3D.
+  .venv\Scripts\python.exe server.py
 
-Ambiente
---------
-Use o ambiente que já executa Qwen corretamente; não atualize toda a pilha
-sem verificar a compatibilidade CUDA/Blackwell e bitsandbytes.
 
-Versões encontradas no ambiente de desenvolvimento:
-- Python 3.14.7
-- torch 2.11.0+cu128; torchvision 0.26.0+cu128 (CUDA 12.8)
-- transformers 5.16.1; accelerate 1.14.0; bitsandbytes 0.50.2
-- qwen-vl-utils 0.0.14; pillow 12.3.0; pyzmq 27.2.0
-Imports, disponibilidade CUDA e assinatura do pós-processador foram verificados.
-A assinatura usa threshold (não box_threshold) e target_sizes=[(altura, largura)].
-
-Para um ambiente novo, instale as dependências na venv escolhida:
-  .venv\Scripts\python.exe -m pip install torch torchvision accelerate transformers pillow qwen-vl-utils bitsandbytes pyzmq
-O build de PyTorch deve suportar a GPU/CUDA usada; a instalação genérica acima
-não é garantia de suporte a Blackwell. Não reinstale PyTorch se já funciona.
-
-Qwen exige GPU NVIDIA com CUDA. DINO suporta CUDA e CPU.
-Ambos são carregados uma vez antes de abrir o servidor e não por frame.
-DINO usa float32 e disable_custom_kernels=True para evitar compilar extensões.
-O servidor imprime GPU, VRAM total/livre e pico alocado pelo PyTorch.
-A VRAM detectada no desenvolvimento é aproximadamente 8 GiB; consumo e
-latência devem ser medidos com os dois modelos e os frames usados no jogo.
-Se faltar memória, escolha explicitamente --dino-device cpu e reinicie.
-
-Download e execução offline
---------------------------
-O primeiro carregamento pode baixar pesos e processors do Hugging Face.
-Depois que AMBOS os modelos estiverem no cache, use --local-files-only para
-impedir downloads: não é uma API de inferência, as imagens ficam locais.
-Se o cache estiver incompleto, o startup falha claramente; não abre um servidor
-sem modelos. --dino-model também aceita uma pasta local salva via save_pretrained.
-
-Como rodar a simulação
----------------------
-1. Terminal 1:
-   .venv\Scripts\python.exe server.py --debug-overlay
-   Aguarde: Servidor ZMQ escutando em tcp://*:5555
-
-2. Terminal 2:
-   .venv\Scripts\python.exe simulate_client.py --intervalo 2
-   Envia imagens de images/ em loop. Cada envio aguarda a resposta e então
-   espera o intervalo: não é uma taxa fixa de frames por segundo.
-
-3. Ctrl+C para encerrar cada processo (primeiro o cliente).
-
-Opções do servidor:
-- --port 5555
-- --max-new-tokens 512
-- --dino-model IDEA-Research/grounding-dino-tiny
-- --dino-device cuda                 (ou cpu; Qwen permanece na GPU)
-- --dino-box-threshold 0.35          (limiar estrito de score: score > threshold)
-- --dino-text-threshold 0.25         (limiar dos tokens da descrição)
-- --local-files-only
-- --debug-dir ./debug_data
-- --debug-overlay                   (cópia separada com caixa e centro)
-- --sem-memoria                     (desativa a memória de decisões passadas)
-- --memoria-capacidade 6            (quantas decisões são lembradas)
-- --memoria-ttl 60                  (segundos até esquecer uma decisão)
-- --memoria-sem-prompt              (não lista as decisões passadas no prompt)
-Limiares devem ser finitos entre 0 e 1. Não abaixe indiscriminadamente os
-limiares para eliminar fallback: isso pode aumentar falsas detecções.
-
-Opções do cliente:
-- --host localhost --port 5555
-- --pasta ./images
-- --intervalo 2                     (espera após cada resposta)
-
-Contrato ZMQ e Unity (quebra o protocolo anterior)
--------------------------------------------------
-Entrada: um frame de imagem ou multipart [contexto_utf8?, imagem_bytes].
-O servidor usa apenas a última parte como imagem; o contexto opcional não
-é enviado ao Qwen ou ao DINO. Socket REP, uma resposta por requisição.
-
-Saída: um único frame UTF-8 com JSON compacto, exatamente estas duas chaves:
-  {"position":{"x":0.72,"y":0.41},"emotion":"JOY"}
-
-position: exatamente x e y, números finitos entre 0 e 1.
-Origem (0,0) no canto INFERIOR ESQUERDO; (1,1) no canto superior direito.
-Para bbox=(xmin,ymin,xmax,ymax) da imagem de largura W e altura H:
-  x = (xmin + xmax) / (2 * W)
-  y = 1 - (ymin + ymax) / (2 * H)
-Isto é uma posição 2D de viewport, não uma posição de mundo 3D.
-A inversão de Y já é feita no Python; não a repita na Unity. Verifique também
-se a captura enviada pela Unity não está verticalmente invertida.
-
-emotion (sensação provocada na boneca, não a emoção do próprio objeto):
-- JOY: alegria
-- SADNESS: tristeza
-- FEAR: medo
-- ANGER: raiva
-- SURPRISE: surpresa
-- DISGUST: nojo
-- CURIOSITY: curiosidade
-- NEUTRAL: neutra
-
-Sem objeto relevante, sem caixa válida ou com erro de processamento:
-  {"position":{"x":0.5,"y":0.5},"emotion":"NEUTRAL"}
-A emoção original do Qwen fica no debug, mas o fallback de rede é NEUTRAL.
-O payload não inclui bbox, descrição, motivo, status ou erros. Um alvo legítimo
-no centro com emoção neutra é indistinguível de fallback na rede; o debug distingue.
-Nunca são enviadas as antigas direções LEFT/CENTER/... nem a string ERROR.
-O simulador rejeita explicitamente essas respostas antigas.
-
-O consumidor C# precisa desserializar position/emotion e mapear emotion às
-animações da boneca. O projeto Unity não está neste workspace; adaptar seu
-consumidor é necessário antes de conectar ao novo servidor.
-
-Memória de decisões passadas
-----------------------------
-A VLM escolhe somente o alvo e a emoção. O servidor guarda essas decisões
-(nome parecido e cores compatíveis = mesmo alvo, que é atualizado em vez de
-duplicado) e as repassa à VLM como contexto. A memória não bloqueia nem filtra
-nada: todo alvo escolhido é localizado e enviado à Unity.
-- O prompt lista cada alvo com a última emoção dada a ele. A emoção vale só
-  para o mesmo objeto; objetos diferentes devem ser avaliados por conta própria.
-- Decisões são esquecidas após --memoria-ttl segundos ou acima da
-  --memoria-capacidade (as mais antigas saem primeiro).
-- --memoria-sem-prompt mantém a memória mas não a envia à VLM;
-  --sem-memoria a desativa.
-
-Dados de debug
+1. Visão geral
 --------------
-O envio da resposta não depende da gravação de debug: erros de disco são
-registrados no console e não sobrescrevem uma resposta válida.
-- Bytes originais preservados com extensão do formato recebido; bytes inválidos .img.
-- JSON pareado: imagem, formato_imagem, dimensoes_imagem, resposta_vlm,
-  analise (inclui emotion original), consulta_dino, grounding (candidatos filtrados,
-  bbox xyxy selecionada, score, position), resposta_unity efetivamente enviada,
-  status, erro, tempo_qwen_ms, tempo_dino_ms e tempo_processamento_ms.
-- memoria: estado (objeto, emoção, idade) antes e depois do frame.
-- Status: ok, no_attention, not_found, image_error, qwen_error,
-  grounding_error ou validation_error. Sem objeto/sem detecção não é exceção.
-- Com --debug-overlay: imagem *_overlay.png com bbox verde e centro vermelho,
-  desenhada só depois da inferência. Nenhum modelo recebe essa cópia anotada.
-- JSONs antigos não são reescritos; o novo esquema é diferente.
-Tempos por modelo sincronizam CUDA. O total não inclui gravação de debug/rede.
+Uma personagem 3D (uma menina) caminha sozinha por uma rua de cidade low-poly na
+Unity. Enquanto anda, ela decide para onde olhar e qual emoção demonstrar usando um
+modelo de visão-linguagem (VLM) que enxerga o que a câmera da cabeça dela vê.
 
-Avaliação no jogo
-----------------
-Avalie também frames reais low-poly/voxel: bordas, topo/base, imagem não quadrada,
-objetos pequenos, oclusão, múltiplas instâncias, eventos e ausência de estímulo.
-Inspecione overlay para confirmar a instância correta, não apenas um score alto.
-Meça latência por etapa, frequência de fallback e pico de VRAM após aquecimento.
+Fluxo de um ciclo de decisão:
 
+  Unity captura o frame da cabeça ──ZeroMQ──► Servidor Python
+      1. Qwen2.5-VL escolhe O QUÊ olhar e a emoção 
+      2. Grounding DINO descobre ONDE está esse objeto na imagem (ponto 2D)
+  ◄── {ponto 2D, emoção, rótulo} ── Unity converte o ponto no objeto 3D,
+      move olhos/pescoço até ele e aplica a expressão facial.
+
+Princípios:
+- A VLM não decide coordenadas nem caixas; só o objeto e a emoção.
+- Tudo roda localmente, na mesma máquina (Unity + servidor). Nenhuma imagem sai
+  do computador e não há API de nuvem.
+- Não há tracking no Python; o ponto é 2D. A conversão do ponto para o objeto no
+  mundo 3D é feita pela Unity.
+
+
+2. Cena e personagem
+--------------------
+- Cena: A menina anda na cena "Urban Scene": uma rua urbana em estilo low-poly,
+  com prédios/lojas, calçadas e animais/objetos espalhados que servem de alvos para o olhar.
+  O cenário é estático: os objetos não mudam de posição (alguns têm animação no lugar,
+  sem deslocamento). Só a personagem e a câmera dela se movem.
+- Personagem: modelo Sintel com rosto (blendshapes faciais), olhos e pescoço
+  controláveis separadamente.
+- Trajetória: a personagem anda sozinha, sem controle do usuário, ao longo de um
+  caminho pré-definido.
+  Velocidade de caminhada baixa e constante: ≈ 0,48 m/s (medida na Unity: 10,18 m em
+  21 s; 4 janelas de 5 s, média 0,483 m/s, desvio 0,013 m/s, faixa 0,461–0,492 m/s).
+- Corpo: animado por um Animator com blend tree (Idle / Walking / Running) guiada
+  por um parâmetro de velocidade, mais camadas separadas para braços e mãos. Os pés
+  usam IK para se ajustar ao terreno. O corpo apenas caminha pelo trajeto; o corpo
+  NÃO reage ao olhar: só cabeça (pescoço), olhos e expressão facial mudam por
+  causa da decisão da VLM.
+
+
+3. Câmera da personagem
+-----------------------
+- A câmera de visão fica presa à cabeça da personagem e acompanha o movimento
+  dela (corpo + cabeça). Campo de visão (FOV): 60°.
+  (Existe uma câmera de visão ampla, de 110°, usada
+  apenas como referência para usuário visualizar o mundo todo; não é a que alimenta a VLM.)
+- O que a VLM recebe: uma imagem quadrada de 1024x1024 px, JPEG qualidade 75, sem
+  recortes nem anotações. Uma textura de debug de 360x360 mostra a visão da
+  personagem na tela durante o Play.
+
+
+4. Hardware
+-----------
+- Computador: HP ZBook X G2i 16" Mobile Workstation (notebook) 
+- CPU: Intel Core Ultra 7 366H, 16 núcleos
+- RAM: 16 GB
+- GPU: NVIDIA RTX PRO 1000 Blackwell Generation Laptop GPU, 8 GiB de VRAM,
+  driver 595.95
+- SO: Windows 11 Pro
+- Unity e servidor dividem a mesma GPU.
+
+Software: Python 3.14.7, PyTorch 2.11 (CUDA 12.8), Transformers 5.16.1,
+bitsandbytes 0.50.2, pyzmq 27.2.0. Unity usa NetMQ.
+
+
+5. Modelos
+----------
+VLM: Qwen/Qwen2.5-VL-3B-Instruct, quantizado em 4 bits (NF4, double quantization)
+com bitsandbytes.
+
+Detector: IDEA-Research/grounding-dino-tiny (zero-shot, vocabulário aberto),
+float32, rodando na GPU. Limiares: box 0,35 e texto 0,25. Entre as caixas acima do
+limiar, usa-se a de maior score; o centro da caixa vira o ponto devolvido.
+
+Carga (uma vez, ao subir o servidor): Qwen ~30 s, DINO ~5 s.
+Memória de GPU: 2,9 GiB após carregar; pico 3,7 GiB durante a inferência.
+
+
+6. Prompt do Qwen
+------------------------------------------
+Enviado junto com a imagem. A parte {MEMORY} (bloco com o histórico de decisões,
+seção 7) só aparece quando já há decisões anteriores; na primeira decisão ela é omitida.
+
+---
+This image is a screenshot from a stylized low-poly 3D cartoon game. It shows the first-person view of a young girl walking down a street she knows by heart. She reacts emotionally to the world around her, like a typical 7 years old girl.
+
+Your task is to act as her and make two decisions, relying only on what you can see. Do not invent a backstory, a hidden danger, or an imagined situation around the target.
+1. Target: choose the single visible target that is most meaningful for her to look at right now.
+2. Emotion: choose how that target makes her feel: happy, sad, scary or ordinary. This emotion will drive her facial expression while she looks at the target.
+
+Describe the target in English as a short noun phrase, written to be used as input for an object detector. Include attributes that distinguish it from similar objects, so the detector can find the right one.
+
+{MEMORY}Looking straight ahead, instead of any specific target, is also a valid choice. If you judge that looking ahead is more meaningful than any target in the frame, use JSON null (not the string "null") for attention_object and ordinary for emotion.
+
+Return only one JSON object, on a single line:
+{"attention_object": "noun phrase", "emotion": "happy | sad | scary | ordinary"}
+---
+
+Texto de {MEMORY} (com <lista> = decisões anteriores, ex.: "red car (emotion: scary), oak tree (emotion: happy)"):
+
+---
+As she walks, you receive a new frame at each moment.
+Choose exactly one target that is visible in the current frame. Do not choose an object based only on previous frames.
+
+Previous decisions list objects selected in earlier frames and the emotions assigned to them. These objects may no longer be visible.
+
+Determine the emotion for your selected target using these rules:
+1. If the target is the same specific object listed in Previous decisions, reuse its recorded emotion unless its visible appearance has clearly changed.
+2. If the target is a new or different object, determine its emotion from that object's own visible appearance in the current frame.
+3. Never transfer an emotion from one object to another. The overall situation does not determine an object's emotion.
+
+Previous decisions: <lista>.
+---
+
+Observações:
+- O prompt pede quatro emoções (happy, sad, scary, ordinary).
+- Não há regras fixas por objeto ou por emoção no código: a decisão é da VLM.
+
+
+7. Histórico de decisões e consistência entre decisões
+-----------------------------------------------------
+Objetivo: dar consistência temporal às decisões (mesma emoção para o mesmo objeto). O servidor mantém um histórico das últimas decisões
+(objeto + emoção) e o inclui no prompt. Esse histórico é um texto no prompt, e o Qwen continua sem estado entre chamadas.
+Parâmetros padrão: até 6 decisões, descartadas após 60 s (ttl).
+- Um mesmo objeto (descrição parecida, cores compatíveis) é atualizado em vez de
+  duplicado; cores diferentes indicam objetos diferentes.
+- O histórico não filtra alvos: todo alvo escolhido que o DINO localiza acima do
+  limiar normal (0,35) é enviado à Unity.
+- Para evitar que a VLM fique presa, o servidor detecta: 3 decisões seguidas do
+  mesmo tipo de objeto, o padrão A-B-A, ou 6 decisões alternando entre no máximo 2
+  tipos. Nesses casos o histórico é apagado e a personagem olha para frente; o
+  próximo frame é decidido de frente e do zero.
+
+
+8. Da descrição do Qwen à consulta do DINO
+------------------------------------------
+A descrição do Qwen é tratada antes de ir ao DINO, para que ele procure o objeto em
+si e não o contexto:
+- é reduzida a uma única expressão nominal terminada em ".", formato esperado pelo
+  Grounding DINO;
+- o complemento de lugar é cortado: "red car on the street" vira "red car".
+  Preposições como on, in, at, near, by, under, behind, beside, along, across,
+  over, next to e in front of iniciam o corte. Sem isso, o DINO tende a devolver o
+  próprio lugar ("street") quando o objeto não está na imagem.
+- No histórico de decisões, palavras de contexto (artigos, lugar, ação como walking/standing,
+  "statue", "toy") são ignoradas para decidir se dois alvos são o mesmo objeto.
+  Como o cenário é de animação, é difícil saber se corresponde a uma estátua ou um objeto de fato.
+
+
+9. Resposta do servidor e casos de falha
+----------------------------------------
+Saída esperada (um JSON de uma linha):
+
+  {"position":{"x":0.72,"y":0.41},"emotion":"happy","label":"house on hillside"}
+
+- position: centro da caixa do DINO, normalizado em [0,1], origem no canto inferior
+  esquerdo (x = centro_x / largura; y = 1 - centro_y / altura).
+- emotion: happy, sad, scary, interesting ou ordinary.
+- label: a descrição do objeto (usada para texto de debug na tela da Unity).
+
+Quando não há alvo, a resposta é a posição neutra:
+  {"position":{"x":0.5,"y":0.5},"emotion":"ordinary","label":null}
+A Unity entende (0,5; 0,5) + ordinary como "olhar para frente". Isso acontece em:
+1. A VLM decide olhar para frente (attention_object = null).
+2. O DINO não encontra o objeto descrito (status not_found). Isso inclui o caso em
+   que a VLM descreve algo que não existe na imagem (alucinação) ou que o detector
+   não reconhece: nenhuma caixa passa do limiar de 0,35. O sistema não tenta outro
+   objeto: ela olha para frente e uma nova decisão é feita.
+3. Reset do histórico de decisões (seção 7).
+4. Erro de processamento ou resposta inválida da VLM.
+Em todos os casos, a emoção volta a ordinary. A resposta do Python nunca leva
+caixa, score ou erro; isso fica só nos arquivos de debug.
+
+
+10. Da posição 2D ao objeto na Unity
+-------------------------------------------------------
+O ponto 2D não pode ser aplicado direto ao mundo: a inferência leva alguns segundos
+e a personagem continua andando, então a posição e a direção da câmera já mudaram
+quando a resposta chega (os objetos do cenário não se movem, mas o enquadramento sim).
+A solução é congelar uma referência no instante do frame:
+1. Ao capturar o frame, a Unity copia a câmera (posição, rotação, projeção) para uma
+   "câmera de snapshot" desativada, que fica parada.
+2. Nesse mesmo instante, a partir dela, dispara-se uma grade de 64x64 raios; cada
+   célula guarda qual objeto da cena (e qual ponto) foi atingido naquele frame.
+3. A personagem segue andando e o pedido fica aguardando a resposta (um pedido por
+   vez).
+4. Quando a resposta chega, o ponto 2D é procurado na grade congelada (e, se a
+   célula estiver vazia, nas células vizinhas até 2 de distância). O objeto
+   encontrado é o que a VLM viu, mesmo que a personagem tenha se movido.
+5. A grade é descartada e a personagem passa a olhar para esse objeto real, no
+   centro do seu volume visível. Se for chão/terreno, olha para o ponto fixado na
+   superfície. Como o objeto é fixo no cenário, o olhar o acompanha conforme a
+   personagem anda.
+6. O alvo é abandonado quando uma nova resposta do python chega a unity ou quando a personagem passa além de 90° da frente do corpo (a personagem não vira o pescoço além do alcance natural, então o alvo se torna inalcansável).
+   Então ela volta a olhar para frente, com emoção ordinary e sem o texto de debug.
+
+
+11. Olhar, rosto e emoção na Unity
+----------------------------------
+- Olhos (limites de rotação, prefab da personagem; confortável / máximo):
+  - Horizontal (giro para os lados): ±22,2° / ±27,7°.
+  - Vertical (cima/baixo): ±13,85° / 14° para cima e 27,7° para baixo.
+  - Torção (rotação em torno do eixo do olhar): ±22,2° / ±27,7°.
+  - Sacada (movimento rápido): 800°/s. Perseguição (movimento lento, alvo a menos de 0,1 m do eixo do olho): 100°/s.
+- Pescoço e cabeça:
+  - Só se movem quando o olhar passa do limite confortável dos olhos e a fixação dura mais de 0,1 s.
+  - Velocidade do pescoço: 180°/s (metade disso ao seguir o alvo).
+  - Limites: ±45° vertical (cabeça para cima/baixo), ±70° horizontal (giro para os lados) e ±30° de inclinação lateral (ouvido ao ombro).
+- Piscadas: em intervalos aleatórios de 1 a 5 s (média 3 s, ≈ 20 por minuto), independentes do olhar.
+- Câmera de visão: presa ao pescoço, acompanha o corpo e a cabeça, mas não os olhos.
+- Tempo de observação: não há um tempo de fixação programado. A personagem mantém o
+  alvo até chegar a próxima resposta da VLM (≈ 5 a 8 s, seção 12), ou até ele ficar
+  além de 90° da frente do corpo. A cabeça só acompanha o
+  alvo quando os olhos passam do limite confortável.
+- Emoção: aplicada só quando há alvo fixado e volta a ordinary ao soltá-lo.
+  Controla um layer de Animator "Emotion" com transição suave de 0,2 s.
+
+
+12. Frequência e latência
+-------------------------
+Frequência de envio de frames: não é fixa. A Unity envia um único frame por vez e
+só captura o próximo depois de receber a resposta (comportamento síncrono).
+- Depois de uma resposta com alvo: o próximo frame é capturado logo em seguida.
+- Depois de uma resposta "olhar para frente": espera mais 1,5 s antes de capturar
+  (para a cabeça voltar e a decisão ser tomada de frente).
+- Em resumo, o intervalo entre frames ≈ tempo de inferência (≈ 4 a 7 s) [+ 1,5 s
+  sem alvo], ou seja, uma decisão a cada ~5 a 8 s (~0,15 a 0,2 Hz).
+- Limites: 10 s de espera pela resposta e 5 s para a câmera produzir o frame.
+- A gravação da Unity é feita a 60 fps (taxa de renderização informada pelo autor).
+- FPS medido no Editor com o servidor rodando, em duas execuções:
+  - 72,5 s (3431 quadros): média 47,3 fps (21,1 ms por quadro), 1% piores 4,0 fps, pior quadro 5,19 s.
+  - 93,1 s (4454 quadros): média 47,8 fps (20,9 ms por quadro), 1% piores 5,3 fps, pior quadro 4,31 s.
+  - vSyncCount=2 e targetFrameRate sem limite.
+  - Há travamentos de quadro de alguns segundos que se repetem entre execuções; a causa
+    ainda será investigada: [a medir].
+
+
+  Etapa              Média     Desvio    Mín – Máx
+  Qwen2.5-VL-3B      4,99 s    0,98 s    3,16 – 6,74 s
+  Grounding DINO     0,37 s    0,04 s    0,29 – 0,42 s
+  Total              5,37 s    1,01 s    3,46 – 7,18 s
+
+O Qwen responde por cerca de 93% do tempo. Um reset do histórico não chama o DINO.
+
+
+14. Limitações
+--------------
+- Latência de 4 a 7 s por decisão: a personagem anda durante a inferência, então o
+  alvo pode já estar em outra parte do campo de visão; a grade congelada garante que
+  o objeto escolhido seja o correto.
+- O DINO-tiny pode falhar em descrições longas ou abstratas, e com vários objetos
+  iguais o de maior score pode não ser o pretendido pela VLM.

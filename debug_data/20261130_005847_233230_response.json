@@ -1,0 +1,43 @@
+{
+  "imagem": "20261130_005847_233230.jpg",
+  "resposta_vlm": "{\"attention_object\": \"hotdog cart with yellow umbrella\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "hotdog cart with yellow umbrella",
+    "emotion": "happy"
+  },
+  "consulta_dino": null,
+  "grounding": null,
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "emotion": "ordinary",
+    "label": null
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "horse",
+        "emocao": "scary",
+        "idade_s": 0.6
+      },
+      {
+        "objeto": "hotdog cart with yellow umbrella",
+        "emocao": "happy",
+        "idade_s": 4.5
+      }
+    ],
+    "depois": []
+  },
+  "status": "reset_memoria",
+  "tempo_qwen_ms": 3257.46,
+  "tempo_dino_ms": 0.0,
+  "tempo_processamento_ms": 3266.35,
+  "erro": null
+}

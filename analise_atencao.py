@@ -51,7 +51,8 @@ def _normalizar_emocao(valor):
     return _SINONIMOS_EMOCAO.get(rotulo, rotulo)
 
 
-def analisar_resposta_vlm(resposta_vlm):
+def analisar_resposta_vlm(resposta_vlm, exigir_emocao=True):
+    """Com exigir_emocao=False o campo 'emotion' é opcional e ignorado: a emoção vira sempre ordinary."""
     try:
         dados = json.loads(_conteudo_json(resposta_vlm))
     except json.JSONDecodeError as exc:
@@ -60,10 +61,12 @@ def analisar_resposta_vlm(resposta_vlm):
     if not isinstance(dados, dict):
         raise RespostaVLMInvalida("A resposta da VLM deve ser um objeto JSON")
 
-    obrigatorios = {"attention_object", "emotion"}
-    if not obrigatorios <= set(dados) <= obrigatorios | {"relevance", "reason"}:
+    obrigatorios = {"attention_object", "emotion"} if exigir_emocao else {"attention_object"}
+    if not obrigatorios <= set(dados) <= {"attention_object", "emotion", "relevance", "reason"}:
         raise RespostaVLMInvalida(
-            "A resposta deve conter attention_object e emotion"
+            "A resposta deve conter " + (
+                "attention_object e emotion" if exigir_emocao else "attention_object"
+            )
         )
 
     objeto = dados["attention_object"]
@@ -71,6 +74,9 @@ def analisar_resposta_vlm(resposta_vlm):
         objeto = _validar_texto(objeto, "attention_object")
         if objeto.lower() == "null":
             raise RespostaVLMInvalida("Use JSON null, não o texto 'null', para ausência de objeto")
+
+    if not exigir_emocao:
+        return {"attention_object": objeto, "emotion": EMOCAO_NEUTRA}
 
     emocao = _normalizar_emocao(dados["emotion"])
     if not isinstance(emocao, str) or emocao not in EMOCOES:

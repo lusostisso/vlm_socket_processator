@@ -1,0 +1,73 @@
+{
+  "imagem": "20261130_005843_420292.jpg",
+  "resposta_vlm": "{\"attention_object\": \"horse\", \"emotion\": \"scared\"}",
+  "analise": {
+    "attention_object": "horse",
+    "emotion": "scary"
+  },
+  "consulta_dino": "horse.",
+  "grounding": {
+    "consulta": "horse.",
+    "candidatos": [
+      {
+        "bbox": [
+          884.8900146484375,
+          469.55133056640625,
+          983.4754638671875,
+          729.9102172851562
+        ],
+        "score": 0.8234834671020508
+      }
+    ],
+    "bbox": [
+      884.8900146484375,
+      469.55133056640625,
+      983.4754638671875,
+      729.9102172851562
+    ],
+    "score": 0.8234834671020508,
+    "position": {
+      "x": 0.9122878313064575,
+      "y": 0.41432541608810425
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.9122878313064575,
+      "y": 0.41432541608810425
+    },
+    "emotion": "scary",
+    "label": "horse"
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "hotdog cart with yellow umbrella",
+        "emocao": "happy",
+        "idade_s": 0.3
+      }
+    ],
+    "depois": [
+      {
+        "objeto": "horse",
+        "emocao": "scary",
+        "idade_s": 0.0
+      },
+      {
+        "objeto": "hotdog cart with yellow umbrella",
+        "emocao": "happy",
+        "idade_s": 3.9
+      }
+    ]
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3365.02,
+  "tempo_dino_ms": 278.74,
+  "tempo_processamento_ms": 3655.06,
+  "erro": null
+}

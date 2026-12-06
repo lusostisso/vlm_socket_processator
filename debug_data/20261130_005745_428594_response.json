@@ -1,0 +1,43 @@
+{
+  "imagem": "20261130_005745_428594.jpg",
+  "resposta_vlm": "{\"attention_object\": \"chickens on grass\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "chickens on grass",
+    "emotion": "happy"
+  },
+  "consulta_dino": null,
+  "grounding": null,
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "emotion": "ordinary",
+    "label": null
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "yellow slide",
+        "emocao": "scary",
+        "idade_s": 0.2
+      },
+      {
+        "objeto": "chickens on grass",
+        "emocao": "ordinary",
+        "idade_s": 3.8
+      }
+    ],
+    "depois": []
+  },
+  "status": "reset_memoria",
+  "tempo_qwen_ms": 3219.37,
+  "tempo_dino_ms": 0.0,
+  "tempo_processamento_ms": 3224.73,
+  "erro": null
+}

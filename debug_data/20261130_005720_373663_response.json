@@ -1,0 +1,38 @@
+{
+  "imagem": "20261130_005720_373663.jpg",
+  "resposta_vlm": "{\"attention_object\": \"brown chicken with yellow feet\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "brown chicken with yellow feet",
+    "emotion": "happy"
+  },
+  "consulta_dino": null,
+  "grounding": null,
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "emotion": "ordinary",
+    "label": null
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "brown chicken with yellow feet",
+        "emocao": "happy",
+        "idade_s": 0.3
+      }
+    ],
+    "depois": []
+  },
+  "status": "reset_memoria",
+  "tempo_qwen_ms": 3256.01,
+  "tempo_dino_ms": 0.0,
+  "tempo_processamento_ms": 3265.64,
+  "erro": null
+}

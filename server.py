@@ -15,7 +15,7 @@ from transformers import (
     Qwen2_5_VLForConditionalGeneration,
 )
 
-from analise_atencao import analisar_resposta_vlm, resposta_neutra, validar_resposta_unity
+from analise_atencao import EMOCAO_NEUTRA, analisar_resposta_vlm, resposta_neutra, validar_resposta_unity
 from localizacao_objeto import (
     BOX_THRESHOLD,
     DINO_MODEL_ID,
@@ -30,8 +30,6 @@ from memoria_atencao import MemoriaAtencao
 MODEL_ID = "Qwen/Qwen2.5-VL-3B-Instruct"
 MAX_PIXELS = 1505280
 PREFIXO_RESPOSTA = '{"attention_object":'
-# Objeto repetido da memória só é aceito se o DINO o localizar com confiança.
-SCORE_MINIMO_REPETIDO = 0.6
 PASTA_DEBUG_PADRAO = Path(__file__).resolve().parent / "debug_data"
 EXTENSOES_POR_FORMATO = {
     "BMP": ".bmp",
@@ -68,9 +66,20 @@ def carregar_modelo(local_files_only=False):
     return model, processor
 
 
-def bloco_memoria(decisoes=None):
+def bloco_memoria(decisoes=None, sem_emocoes=False):
     if not decisoes:
         return ""
+    if sem_emocoes:
+        return (
+            "As she walks, you receive a new frame at each moment.\n"
+            "Choose exactly one target that is visible in the current frame. "
+            "Do not choose an object based only on previous frames.\n\n"
+
+            "Previous decisions list objects selected in earlier frames. "
+            "These objects may no longer be visible.\n\n"
+
+            "Previous decisions: " + ", ".join(decisoes) + ".\n"
+        )
     return (
         "As she walks, you receive a new frame at each moment.\n"
         "Choose one visible target that is meaningful for her to look at."
@@ -92,8 +101,20 @@ def bloco_memoria(decisoes=None):
     )
 
 
-def construir_prompt(memoria_resumo=None):
-    memoria = bloco_memoria(memoria_resumo)
+def construir_prompt(memoria_resumo=None, sem_emocoes=False):
+    memoria = bloco_memoria(memoria_resumo, sem_emocoes)
+    if sem_emocoes:
+        return """This image is a screenshot from a stylized low-poly 3D cartoon game. It shows the first-person view of a young girl walking down a street she knows by heart.
+
+Your task is to act as her and decide where to look, relying only on what you can see. Do not invent a backstory, a hidden danger, or an imagined situation around the target.
+Target: choose the single visible target that is most meaningful for her to look at right now.
+
+Describe the target in English as a short noun phrase, written to be used as input for an object detector. Include attributes that distinguish it from similar objects, so the detector can find the right one.
+
+""" + memoria + """Looking straight ahead, instead of any specific target, is also a valid choice. If you judge that looking ahead is more meaningful than any target in the frame, use JSON null (not the string "null") for attention_object.
+
+Return only one JSON object, on a single line:
+{"attention_object": "noun phrase"}"""
     return """This image is a screenshot from a stylized low-poly 3D cartoon game. It shows the first-person view of a young girl walking down a street she knows by heart. She reacts emotionally to the world around her, like a typical 7 years old girl.
 
 Your task is to act as her and make two decisions, relying only on what you can see. Do not invent a backstory, a hidden danger, or an imagined situation around the target.
@@ -161,9 +182,10 @@ def processar_frame(
     imagem,
     max_new_tokens,
     memoria_resumo=None,
+    sem_emocoes=False,
 ):
     conteudo = [
-        {"type": "text", "text": construir_prompt(memoria_resumo)},
+        {"type": "text", "text": construir_prompt(memoria_resumo, sem_emocoes)},
         {
             "type": "image",
             "image": imagem,
@@ -232,6 +254,7 @@ def executar_pipeline(
     text_threshold=TEXT_THRESHOLD,
     memoria=None,
     memoria_no_prompt=True,
+    sem_emocoes=False,
 ):
     resultado = _resultado_inicial()
     imagem = None
@@ -246,19 +269,31 @@ def executar_pipeline(
         if memoria is not None:
             memoria.expirar()
             if memoria_no_prompt:
-                memoria_resumo = memoria.resumo_prompt()
+                memoria_resumo = memoria.resumo_prompt(com_emocao=not sem_emocoes)
             resultado["memoria"] = {"antes": memoria.estado(), "depois": None}
 
         resultado["status"] = "qwen_error"
         resultado["resposta_vlm"] = _medir_etapa(
             resultado, "tempo_qwen_ms", model, processar_frame,
-            model, processor, imagem, max_new_tokens, memoria_resumo,
+            model, processor, imagem, max_new_tokens, memoria_resumo, sem_emocoes,
         )
         resultado["status"] = "validation_error"
-        analise = analisar_resposta_vlm(resultado["resposta_vlm"])
+        analise = analisar_resposta_vlm(resultado["resposta_vlm"], exigir_emocao=not sem_emocoes)
         resultado["analise"] = analise
         if analise["attention_object"] is None:
             resultado["status"] = "no_attention"
+            return resultado
+        if sem_emocoes:
+            analise["emotion"] = EMOCAO_NEUTRA
+
+        # Câmera presa em loop (mesmo tipo de objeto, ou alternando entre poucos): reinicia a memória e
+        # olha para o centro; o próximo frame é capturado de frente e a decisão recomeça dali.
+        if memoria is not None and (
+            memoria.preso_no_mesmo_tipo(analise["attention_object"]) or memoria.em_loop(analise["attention_object"])
+        ):
+            memoria.limpar()
+            resultado["memoria"]["depois"] = memoria.estado()
+            resultado["status"] = "reset_memoria"
             return resultado
 
         resultado["status"] = "grounding_error"
@@ -270,11 +305,6 @@ def executar_pipeline(
         )
         resultado["grounding"] = grounding
         if grounding["bbox"] is None:
-            resultado["status"] = "not_found"
-            return resultado
-        # O Qwen tende a repetir objetos da memória que já saíram do quadro; o DINO cobre isso com score baixo.
-        if (memoria is not None and memoria.reconhece(analise["attention_object"])
-                and grounding["score"] < SCORE_MINIMO_REPETIDO):
             resultado["status"] = "not_found"
             return resultado
         resultado["status"] = "validation_error"
@@ -356,6 +386,7 @@ def atender_requisicao(
     debug_overlay=False,
     memoria=None,
     memoria_no_prompt=True,
+    sem_emocoes=False,
 ):
     """Uma resposta por mensagem recebida; erros de debug não alteram o payload."""
     resultado = _resultado_inicial()
@@ -368,6 +399,7 @@ def atender_requisicao(
             text_threshold=text_threshold,
             memoria=memoria,
             memoria_no_prompt=memoria_no_prompt,
+            sem_emocoes=sem_emocoes,
         )
         resultado["resposta_unity"] = validar_resposta_unity(resultado["resposta_unity"])
         mensagem = json.dumps(resultado["resposta_unity"], separators=(",", ":"), allow_nan=False)
@@ -453,6 +485,11 @@ def main():
         action="store_true",
         help="Não listar no prompt as decisões passadas (padrão: listar)",
     )
+    parser.add_argument(
+        "--sem-emocoes",
+        action="store_true",
+        help="Desativar as expressões: o Unity recebe sempre ordinary e o prompt/memória não falam de emoção (padrão: usar as emoções)",
+    )
     parser.add_argument("--local-files-only", action="store_true", help="Usar somente pesos e processors locais/cache")
     args = parser.parse_args()
     if args.max_new_tokens <= 0:
@@ -502,6 +539,7 @@ def main():
                 debug_overlay=args.debug_overlay,
                 memoria=memoria,
                 memoria_no_prompt=not args.memoria_sem_prompt,
+                sem_emocoes=args.sem_emocoes,
             )
     except KeyboardInterrupt:
         print("\nServidor encerrado.")

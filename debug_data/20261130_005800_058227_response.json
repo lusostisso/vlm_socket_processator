@@ -1,0 +1,68 @@
+{
+  "imagem": "20261130_005800_058227.jpg",
+  "resposta_vlm": "{\"attention_object\": \"red swing set\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "red swing set",
+    "emotion": "happy"
+  },
+  "consulta_dino": "red swing set.",
+  "grounding": {
+    "consulta": "red swing set.",
+    "candidatos": [
+      {
+        "bbox": [
+          740.3760986328125,
+          390.13299560546875,
+          997.28955078125,
+          604.0075073242188
+        ],
+        "score": 0.7519041299819946
+      }
+    ],
+    "bbox": [
+      740.3760986328125,
+      390.13299560546875,
+      997.28955078125,
+      604.0075073242188
+    ],
+    "score": 0.7519041299819946,
+    "position": {
+      "x": 0.8484695553779602,
+      "y": 0.5145798325538635
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.8484695553779602,
+      "y": 0.5145798325538635
+    },
+    "emotion": "happy",
+    "label": "red swing set"
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "red swing set",
+        "emocao": "happy",
+        "idade_s": 0.1
+      }
+    ],
+    "depois": [
+      {
+        "objeto": "red swing set",
+        "emocao": "happy",
+        "idade_s": 0.0
+      }
+    ]
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3317.68,
+  "tempo_dino_ms": 305.78,
+  "tempo_processamento_ms": 3629.35,
+  "erro": null
+}

@@ -1,0 +1,71 @@
+{
+  "imagem": "20261130_005810_238495.jpg",
+  "resposta_vlm": "{\"attention_object\": \"red swing set with yellow flowers nearby\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "red swing set with yellow flowers nearby",
+    "emotion": "happy"
+  },
+  "consulta_dino": "red swing set with yellow flowers nearby.",
+  "grounding": {
+    "consulta": "red swing set with yellow flowers nearby.",
+    "candidatos": [
+      {
+        "bbox": [
+          350.9565734863281,
+          426.38165283203125,
+          625.93505859375,
+          685.4713745117188
+        ],
+        "score": 0.6854425668716431
+      },
+      {
+        "bbox": [
+          963.8294067382812,
+          808.4462280273438,
+          1022.4160766601562,
+          864.0243530273438
+        ],
+        "score": 0.42927154898643494
+      }
+    ],
+    "bbox": [
+      350.9565734863281,
+      426.38165283203125,
+      625.93505859375,
+      685.4713745117188
+    ],
+    "score": 0.6854425668716431,
+    "position": {
+      "x": 0.47699786722660065,
+      "y": 0.45710301399230957
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.47699786722660065,
+      "y": 0.45710301399230957
+    },
+    "emotion": "happy",
+    "label": "red swing set with yellow flowers nearby"
+  },
+  "memoria": {
+    "antes": [],
+    "depois": [
+      {
+        "objeto": "red swing set with yellow flowers nearby",
+        "emocao": "happy",
+        "idade_s": 0.0
+      }
+    ]
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3482.88,
+  "tempo_dino_ms": 299.72,
+  "tempo_processamento_ms": 3788.62,
+  "erro": null
+}

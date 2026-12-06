@@ -1,0 +1,38 @@
+{
+  "imagem": "20261130_005911_651282.jpg",
+  "resposta_vlm": "{\"attention_object\": \"statue of a woman wearing a crown\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "statue of a woman wearing a crown",
+    "emotion": "happy"
+  },
+  "consulta_dino": null,
+  "grounding": null,
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "emotion": "ordinary",
+    "label": null
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "statue of a woman wearing a crown",
+        "emocao": "happy",
+        "idade_s": 0.7
+      }
+    ],
+    "depois": []
+  },
+  "status": "reset_memoria",
+  "tempo_qwen_ms": 3518.36,
+  "tempo_dino_ms": 0.0,
+  "tempo_processamento_ms": 3529.95,
+  "erro": null
+}

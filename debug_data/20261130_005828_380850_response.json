@@ -1,0 +1,43 @@
+{
+  "imagem": "20261130_005828_380850.jpg",
+  "resposta_vlm": "{\"attention_object\": \"yellow slide\", \"emotion\": \"happy\"}",
+  "analise": {
+    "attention_object": "yellow slide",
+    "emotion": "happy"
+  },
+  "consulta_dino": null,
+  "grounding": null,
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.5,
+      "y": 0.5
+    },
+    "emotion": "ordinary",
+    "label": null
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "red swing set with yellow flowers nearby",
+        "emocao": "happy",
+        "idade_s": 0.2
+      },
+      {
+        "objeto": "yellow slide",
+        "emocao": "happy",
+        "idade_s": 4.1
+      }
+    ],
+    "depois": []
+  },
+  "status": "reset_memoria",
+  "tempo_qwen_ms": 3088.59,
+  "tempo_dino_ms": 0.0,
+  "tempo_processamento_ms": 3096.02,
+  "erro": null
+}

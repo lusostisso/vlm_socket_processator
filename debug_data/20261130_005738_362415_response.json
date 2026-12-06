@@ -1,0 +1,104 @@
+{
+  "imagem": "20261130_005738_362415.jpg",
+  "resposta_vlm": "{\"attention_object\": \"chickens on grass\", \"emotion\": \"ordinary\"}",
+  "analise": {
+    "attention_object": "chickens on grass",
+    "emotion": "ordinary"
+  },
+  "consulta_dino": "chickens.",
+  "grounding": {
+    "consulta": "chickens.",
+    "candidatos": [
+      {
+        "bbox": [
+          844.2098999023438,
+          594.297119140625,
+          919.3156127929688,
+          694.1673583984375
+        ],
+        "score": 0.7603781819343567
+      },
+      {
+        "bbox": [
+          716.0575561523438,
+          523.8094482421875,
+          778.2089233398438,
+          610.159423828125
+        ],
+        "score": 0.7546903491020203
+      },
+      {
+        "bbox": [
+          776.6411743164062,
+          572.2626953125,
+          804.6488647460938,
+          599.677734375
+        ],
+        "score": 0.5318731069564819
+      },
+      {
+        "bbox": [
+          463.46978759765625,
+          485.5579528808594,
+          490.498779296875,
+          515.49169921875
+        ],
+        "score": 0.3587604761123657
+      },
+      {
+        "bbox": [
+          756.26708984375,
+          473.1644287109375,
+          775.9517822265625,
+          490.576171875
+        ],
+        "score": 0.43670329451560974
+      }
+    ],
+    "bbox": [
+      844.2098999023438,
+      594.297119140625,
+      919.3156127929688,
+      694.1673583984375
+    ],
+    "score": 0.7603781819343567,
+    "position": {
+      "x": 0.8610964417457581,
+      "y": 0.37086695432662964
+    }
+  },
+  "dimensoes_imagem": {
+    "width": 1024,
+    "height": 1024
+  },
+  "formato_imagem": "JPEG",
+  "resposta_unity": {
+    "position": {
+      "x": 0.8610964417457581,
+      "y": 0.37086695432662964
+    },
+    "emotion": "ordinary",
+    "label": "chickens on grass"
+  },
+  "memoria": {
+    "antes": [
+      {
+        "objeto": "chickens on grass",
+        "emocao": "ordinary",
+        "idade_s": 0.2
+      }
+    ],
+    "depois": [
+      {
+        "objeto": "chickens on grass",
+        "emocao": "ordinary",
+        "idade_s": 0.0
+      }
+    ]
+  },
+  "status": "ok",
+  "tempo_qwen_ms": 3430.53,
+  "tempo_dino_ms": 291.56,
+  "tempo_processamento_ms": 3728.78,
+  "erro": null
+}
